@@ -1,0 +1,20 @@
+<resources>
+    <string name="app_name">Combat Dynasty</string>
+    <string name="tab_office">Office</string>
+    <string name="tab_events">Events</string>
+    <string name="tab_roster">Roster</string>
+    <string name="tab_ops">Ops</string>
+    <string name="tab_ledger">Ledger</string>
+    <string name="action_advance_week">Advance Week</string>
+    <string name="action_launch_fight_night">Fight Night</string>
+    <string name="action_book_bout">Book Bout</string>
+    <string name="action_export_json">Export JSON</string>
+    <string name="action_import_json">Import JSON</string>
+    <string name="action_reset_dynasty">Reset Dynasty</string>
+    <string name="cd_app_banner">Combat Dynasty arena banner</string>
+    <string name="cd_title_belt">Championship title belt</string>
+    <string name="cd_close">Close</string>
+    <string name="cd_back">Back</string>
+    <string name="cd_add">Add</string>
+    <string name="cd_filter">Filter</string>
+</resources>

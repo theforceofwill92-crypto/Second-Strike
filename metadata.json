@@ -1,0 +1,6 @@
+{
+  "name": "Combat Dynasty",
+  "description": "Multi-discipline combat sports commissioner and promoter simulator supporting MMA, Boxing, Kickboxing/Muay Thai, and Submission Grappling.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,30 @@
+package com.example.ui.viewmodel
+
+import com.example.domain.engine.FightWeekSession
+import com.example.domain.engine.PendingDrugHearing
+import com.example.domain.model.GameState
+import com.example.domain.model.LiveFightNightSession
+
+enum class DynastyTab(val label: String) {
+    DASHBOARD("Dashboard"),
+    ROSTER("Roster & Rankings"),
+    MATCHMAKING("Matchmaking"),
+    COMMISSION("Commission Desk"),
+    FINANCE("Finance & Broadcast"),
+    LEGACY("Legacy Archives")
+}
+
+data class CombatUiState(
+    val isLoading: Boolean = true,
+    val gameState: GameState? = null,
+    val selectedTab: DynastyTab = DynastyTab.DASHBOARD,
+    val selectedOpsSection: Int = 0, // 0=Crises, 1=Commission, 2=Media
+    val selectedRosterSection: Int = 0, // 0=Divisions, 1=P4P, 2=Roster, 3=Free Agents
+    val selectedEventId: String? = null,
+    val liveSession: LiveFightNightSession? = null,
+    val fightWeekSession: FightWeekSession? = null,
+    val pendingHearing: PendingDrugHearing? = null,
+    val showHearingModal: Boolean = false,
+    val inspectFighterId: String? = null,
+    val toastMessage: String? = null
+)
