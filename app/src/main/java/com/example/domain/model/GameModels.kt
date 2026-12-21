@@ -95,13 +95,28 @@ data class Fighter(
     val archetype: String = Archetype.ALL_ROUNDER.label,
     val rivals: List<String> = emptyList(),
     val medicalSuspensionDays: Int = 0,
-    val drugSuspensionMonths: Int = 0
+    val drugSuspensionMonths: Int = 0,
+    val potentialCeiling: Int = 0
 ) {
     val disciplineEnum: Discipline get() = Discipline.entries.firstOrNull { it.name == primaryDiscipline } ?: Discipline.MMA
     val secondaryDisciplineEnum: Discipline? get() = secondaryDiscipline?.let { code -> Discipline.entries.firstOrNull { it.name == code } }
     val statusEnum: FighterStatus get() = FighterStatus.entries.firstOrNull { it.name == status } ?: FighterStatus.ACTIVE
     val starPower: Int get() = drawPower
     val overall: Int get() = attributes.overallFor(disciplineEnum)
+    val effectivePotential: Int
+        get() = if (potentialCeiling > 0) potentialCeiling else when {
+            age <= 24 -> (overall + 12).coerceIn(overall, 96)
+            age <= 27 -> (overall + 6).coerceIn(overall, 95)
+            else -> overall
+        }
+    val careerPhase: String
+        get() = when {
+            statusEnum == FighterStatus.RETIRED -> "Retired Legend"
+            age <= 25 -> "Rising Prospect"
+            age <= 31 -> "Peak Prime"
+            age <= 35 -> "Seasoned Veteran"
+            else -> "Aging Decline"
+        }
     val isAvailableToFight: Boolean
         get() = statusEnum == FighterStatus.ACTIVE && recoveryWeeks == 0 && medicalSuspensionDays == 0 && drugSuspensionMonths == 0
     fun canCompeteIn(discipline: Discipline): Boolean =
@@ -183,12 +198,21 @@ data class FightEvent(
     val attendance: Int = 0,
     val eventType: String = EventType.BROADCAST_FIGHT_NIGHT.name,
     val siteFee: Long = 0L,
-    val isMixedRules: Boolean = false
+    val isMixedRules: Boolean = false,
+    val isCoPromoted: Boolean = false,
+    val coPromoPartner: String = "",
+    val ppvSplitPct: Int = 100,
+    val coPromoRuleset: String = "",
+    val coPromoBuyrateMultiplier: Double = 1.0
 ) {
     val disciplineEnum: Discipline get() = Discipline.entries.firstOrNull { it.name == discipline } ?: Discipline.MMA
     val broadcastEnum: BroadcastTier get() = BroadcastTier.entries.firstOrNull { it.name == broadcastTier } ?: BroadcastTier.REGIONAL
     val eventTypeEnum: EventType get() = EventType.entries.firstOrNull { it.name == eventType } ?: EventType.BROADCAST_FIGHT_NIGHT
-    val cardFormatLabel: String get() = if (isMixedRules) "MIXED-RULES" else disciplineEnum.shortCode
+    val cardFormatLabel: String get() = when {
+        isCoPromoted -> "CO-PROMO"
+        isMixedRules -> "MIXED-RULES"
+        else -> disciplineEnum.shortCode
+    }
 }
 
 @JsonClass(generateAdapter = true)
@@ -269,7 +293,14 @@ data class EventFinanceSnapshot(
     val eventTitle: String,
     val week: Int,
     val revenue: Long,
-    val expenses: Long
+    val expenses: Long,
+    val gateRevenue: Long = 0L,
+    val ppvRevenue: Long = 0L,
+    val broadcastRevenue: Long = 0L,
+    val siteFee: Long = 0L,
+    val purses: Long = 0L,
+    val bonuses: Long = 0L,
+    val productionCost: Long = 0L
 )
 
 @JsonClass(generateAdapter = true)
@@ -285,7 +316,11 @@ data class FinancesState(
     val opsExpenseTotal: Long,
     val weeklySponsorIncome: Long,
     val transactions: List<FinancialTransaction>,
-    val eventSnapshots: List<EventFinanceSnapshot>
+    val eventSnapshots: List<EventFinanceSnapshot>,
+    val activeMediaDealId: String = "deal_regional",
+    val mediaDealYearsLeft: Int = 2,
+    val mediaDealLabel: String = "Regional Cable Network",
+    val mediaDealMinStarPower: Int = 65
 )
 
 @JsonClass(generateAdapter = true)
@@ -301,7 +336,10 @@ data class CrisisOption(
     val suspendFighterWeeks: Int = 0,
     val injureFighterWeeks: Int = 0,
     val fineAmount: Long = 0L,
-    val resolutionSummary: String
+    val resolutionSummary: String,
+    val rivalryHeatDelta: Int = 0,
+    val outcomeDialogue: String = "",
+    val toneTag: String = ""
 )
 
 @JsonClass(generateAdapter = true)
@@ -316,7 +354,10 @@ data class Crisis(
     val relatedEventId: String? = null,
     val options: List<CrisisOption>,
     val resolved: Boolean = false,
-    val resolvedSummary: String = ""
+    val resolvedSummary: String = "",
+    val dialogue: List<String> = emptyList(),
+    val speakerTag: String = "",
+    val relatedOpponentId: String? = null
 ) {
     val severityEnum: CrisisSeverity get() = CrisisSeverity.entries.firstOrNull { it.name == severity } ?: CrisisSeverity.MEDIUM
 }
@@ -355,10 +396,24 @@ data class TitleLineageEntry(
 )
 
 @JsonClass(generateAdapter = true)
+data class HallOfFameEntry(
+    val id: String,
+    val fighterId: String,
+    val fighterName: String,
+    val nickname: String,
+    val discipline: String,
+    val recordDisplay: String,
+    val titlesLabel: String,
+    val inductedWeek: Int,
+    val inductionQuote: String
+)
+
+@JsonClass(generateAdapter = true)
 data class HistoryState(
     val boutResults: List<BoutResultRecord>,
     val titleLineage: List<TitleLineageEntry>,
-    val milestones: List<String>
+    val milestones: List<String>,
+    val hallOfFame: List<HallOfFameEntry> = emptyList()
 )
 
 @JsonClass(generateAdapter = true)
@@ -374,5 +429,6 @@ data class GameState(
     val media: MediaState,
     val finances: FinancesState,
     val crises: List<Crisis>,
-    val history: HistoryState
+    val history: HistoryState,
+    val feederLeague: FeederLeagueState = FeederLeagueState()
 )

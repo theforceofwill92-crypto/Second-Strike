@@ -208,7 +208,19 @@ internal object DynastyEventEngine {
                 purseExpenseTotal = state.finances.purseExpenseTotal + totalPurses + bonusTotal,
                 opsExpenseTotal = state.finances.opsExpenseTotal + commissionFee + testingFee,
                 transactions = (txEntries + state.finances.transactions).take(60),
-                eventSnapshots = (state.finances.eventSnapshots + EventFinanceSnapshot(event.title, state.promotion.week, totalRevenue, totalExpenses)).takeLast(10)
+                eventSnapshots = (state.finances.eventSnapshots + EventFinanceSnapshot(
+                    eventTitle = event.title,
+                    week = state.promotion.week,
+                    revenue = totalRevenue,
+                    expenses = totalExpenses,
+                    gateRevenue = gateRev,
+                    ppvRevenue = ppvRev,
+                    broadcastRevenue = broadcastRev,
+                    siteFee = siteFee,
+                    purses = totalPurses,
+                    bonuses = bonusTotal,
+                    productionCost = commissionFee + testingFee
+                )).takeLast(10)
             ),
             media = state.media.copy(
                 socialSentiment = (state.media.socialSentiment + repDelta).coerceIn(20, 100),
@@ -283,22 +295,25 @@ internal object DynastyEventEngine {
                 medReason, false
             )
         }
-        roster[idx] = fighter.copy(
-            record = updateRecord(fighter.record, isWin, isDraw, sim.method),
-            attributes = fighter.attributes.copy(chin = (fighter.attributes.chin - chinDrop).coerceAtLeast(50)),
-            streak = when {
-                isDraw -> 0
-                isWin -> if (fighter.streak > 0) fighter.streak + 1 else 1
-                else -> if (fighter.streak < 0) fighter.streak - 1 else -1
-            },
-            morale = (fighter.morale + if (isWin) 9 else -8).coerceIn(25, 100),
-            wear = (fighter.wear + if (isWin) 2 else 5).coerceIn(0, 100),
-            drawPower = (fighter.drawPower + if (isWin) 3 else -1).coerceIn(25, 99),
-            status = if (medDays > 0) FighterStatus.INJURED.name else fighter.status,
-            recoveryWeeks = max(fighter.recoveryWeeks, medWeeks),
-            medicalSuspensionDays = max(fighter.medicalSuspensionDays, medDays),
-            statusNote = if (medDays > 0) medReason else fighter.statusNote,
-            lastResultNote = "${if (isWin) "W" else if (isDraw) "D" else "L"} via ${sim.method.label} (R${sim.finishRound})" + if (chinDrop > 0) " • Chin -$chinDrop" else ""
+        roster[idx] = CareerProgressionEngine.applyPostFightGrowth(
+            fighter.copy(
+                record = updateRecord(fighter.record, isWin, isDraw, sim.method),
+                attributes = fighter.attributes.copy(chin = (fighter.attributes.chin - chinDrop).coerceAtLeast(50)),
+                streak = when {
+                    isDraw -> 0
+                    isWin -> if (fighter.streak > 0) fighter.streak + 1 else 1
+                    else -> if (fighter.streak < 0) fighter.streak - 1 else -1
+                },
+                morale = (fighter.morale + if (isWin) 9 else -8).coerceIn(25, 100),
+                wear = (fighter.wear + if (isWin) 2 else 5).coerceIn(0, 100),
+                drawPower = (fighter.drawPower + if (isWin) 3 else -1).coerceIn(25, 99),
+                status = if (medDays > 0) FighterStatus.INJURED.name else fighter.status,
+                recoveryWeeks = max(fighter.recoveryWeeks, medWeeks),
+                medicalSuspensionDays = max(fighter.medicalSuspensionDays, medDays),
+                statusNote = if (medDays > 0) medReason else fighter.statusNote,
+                lastResultNote = "${if (isWin) "W" else if (isDraw) "D" else "L"} via ${sim.method.label} (R${sim.finishRound})" + if (chinDrop > 0) " • Chin -$chinDrop" else ""
+            ),
+            isWin = isWin
         )
     }
 

@@ -29,6 +29,8 @@ fun OpsScreen(
     pendingHearing: PendingDrugHearing?,
     onSelectSection: (Int) -> Unit,
     onResolveCrisis: (crisisId: String, optionId: String) -> Unit,
+    onOpenCrisisModal: (Crisis) -> Unit,
+    onTriggerCrisis: () -> Unit,
     onUpdateTestingPolicy: (TestingPolicy) -> Unit,
     onUpdateRefStrictness: (Int) -> Unit,
     onSubmitAppeal: (String) -> Unit,
@@ -86,6 +88,19 @@ fun OpsScreen(
 
         when (selectedSection) {
             0 -> {
+                item {
+                    OutlinedButton(
+                        onClick = onTriggerCrisis,
+                        border = BorderStroke(1.dp, Amber400.copy(alpha = 0.65f)),
+                        colors = ButtonDefaults.outlinedButtonColors(containerColor = Amber950.copy(alpha = 0.25f), contentColor = Amber400),
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.fillMaxWidth().height(48.dp).testTag("trigger_crisis_button")
+                    ) {
+                        Icon(Icons.Filled.Bolt, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("DRAW CRISIS EVENT (24)", fontWeight = FontWeight.Bold)
+                    }
+                }
                 if (unresolvedCrises.isEmpty()) {
                     item {
                         EmptyBroadcastState(Icons.Filled.Verified, "All Clear", "No active crises requiring commissioner action right now.")
@@ -98,16 +113,21 @@ fun OpsScreen(
                             CrisisSeverity.LOW -> Sky400
                         }
                         BroadcastCard(borderColor = sevColor.copy(alpha = 0.55f)) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                StatusBadge(crisis.severityEnum.label, sevColor, Slate950)
-                                StatusBadge(crisis.category, Slate200, Slate800)
-                                Text("WK ${crisis.week}", style = MaterialTheme.typography.labelSmall, color = Slate500)
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    StatusBadge(crisis.severityEnum.label, sevColor, Slate950)
+                                    StatusBadge(crisis.category, Slate200, Slate800)
+                                    Text("WK ${crisis.week}", style = MaterialTheme.typography.labelSmall, color = Slate500)
+                                }
+                                TextButton(onClick = { onOpenCrisisModal(crisis) }, modifier = Modifier.height(48.dp).testTag("open_crisis_modal_${crisis.id}")) {
+                                    Text("OPEN BRIEF", color = Amber400, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                                }
                             }
-                            Spacer(Modifier.height(6.dp))
+                            Spacer(Modifier.height(4.dp))
                             Text(crisis.title, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = Slate50)
                             Spacer(Modifier.height(3.dp))
                             Text(crisis.description, style = MaterialTheme.typography.bodyMedium, color = Slate200)
-                            Spacer(Modifier.height(10.dp))
+                            Spacer(Modifier.height(8.dp))
                             crisis.options.forEach { opt ->
                                 OutlinedButton(
                                     onClick = { onResolveCrisis(crisis.id, opt.id) },

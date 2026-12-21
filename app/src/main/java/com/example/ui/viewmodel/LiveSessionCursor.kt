@@ -1,5 +1,6 @@
 package com.example.ui.viewmodel
 
+import com.example.domain.model.BoutSlot
 import com.example.domain.model.LiveFightNightSession
 
 internal object LiveSessionCursor {
@@ -35,5 +36,22 @@ internal object LiveSessionCursor {
             currentRoundIndex = activeBout.rounds.lastIndex,
             autoPlaying = false
         )
+    }
+
+    fun hasPrelimsRemaining(session: LiveFightNightSession): Boolean =
+        !session.finishedEvent &&
+            session.currentBoutIndex < session.simulatedBouts.size &&
+            session.simulatedBouts.drop(session.currentBoutIndex).any { it.bout.slotEnum == BoutSlot.PRELIM }
+
+    fun quickSimPrelims(session: LiveFightNightSession): LiveFightNightSession? {
+        if (session.finishedEvent || session.simulatedBouts.isEmpty()) return null
+        val nextMainIdx = session.simulatedBouts.indexOfFirst { it.bout.slotEnum != BoutSlot.PRELIM }
+        return if (nextMainIdx in (session.currentBoutIndex + 1)..session.simulatedBouts.lastIndex) {
+            session.copy(currentBoutIndex = nextMainIdx, currentRoundIndex = -1, autoPlaying = false)
+        } else {
+            val lastIdx = session.simulatedBouts.lastIndex
+            val lastRounds = session.simulatedBouts[lastIdx].rounds.lastIndex
+            session.copy(currentBoutIndex = lastIdx, currentRoundIndex = lastRounds, autoPlaying = false)
+        }
     }
 }

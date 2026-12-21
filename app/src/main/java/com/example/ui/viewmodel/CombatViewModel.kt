@@ -24,7 +24,7 @@ class CombatViewModel(application: Application) : AndroidViewModel(application) 
 
     init {
         viewModelScope.launch {
-            val loaded = repository.loadOrCreate()
+            val loaded = FeederLeagueEngine.ensureInitialized(repository.loadOrCreate())
             _uiState.update {
                 it.copy(
                     isLoading = false,
@@ -49,20 +49,22 @@ class CombatViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    fun selectTab(tab: DynastyTab) {
-        _uiState.update { it.copy(selectedTab = tab) }
-    }
+    fun selectTab(tab: DynastyTab) = _uiState.update { it.copy(selectedTab = tab) }
+    fun selectOpsSection(section: Int) = _uiState.update { it.copy(selectedOpsSection = section) }
+    fun selectRosterSection(section: Int) = _uiState.update { it.copy(selectedRosterSection = section) }
+    fun selectEvent(eventId: String) = _uiState.update { it.copy(selectedEventId = eventId) }
+    fun inspectFighter(fighterId: String?) = _uiState.update { it.copy(inspectFighterId = fighterId) }
+    fun clearToast() = _uiState.update { it.copy(toastMessage = null) }
+    fun showToast(msg: String) = _uiState.update { it.copy(toastMessage = msg) }
+    fun openFighterLabDrawer() = _uiState.update { it.copy(showFighterLabDrawer = true) }
+    fun closeFighterLabDrawer() = _uiState.update { it.copy(showFighterLabDrawer = false) }
+    fun openCoPromoSummit() = _uiState.update { it.copy(showCoPromoSummit = true) }
+    fun closeCoPromoSummit() = _uiState.update { it.copy(showCoPromoSummit = false) }
 
-    fun selectOpsSection(section: Int) {
-        _uiState.update { it.copy(selectedOpsSection = section) }
-    }
-
-    fun selectRosterSection(section: Int) {
-        _uiState.update { it.copy(selectedRosterSection = section) }
-    }
-
-    fun selectEvent(eventId: String) {
-        _uiState.update { it.copy(selectedEventId = eventId) }
+    private inline fun applyPair(block: (GameState) -> Pair<GameState, String>) {
+        val current = _uiState.value.gameState ?: return
+        val (updated, msg) = block(current)
+        commit(updated, msg)
     }
 
     fun setDisciplineFilter(filter: String) {
@@ -70,64 +72,29 @@ class CombatViewModel(application: Application) : AndroidViewModel(application) 
         commit(DynastyEngine.setDisciplineFilter(current, filter))
     }
 
-    fun inspectFighter(fighterId: String?) {
-        _uiState.update { it.copy(inspectFighterId = fighterId) }
-    }
-
-    fun clearToast() {
-        _uiState.update { it.copy(toastMessage = null) }
-    }
-
-    fun showToast(msg: String) {
-        _uiState.update { it.copy(toastMessage = msg) }
-    }
-
     fun advanceWeek() {
         val current = _uiState.value.gameState ?: return
         val (updated, msg) = DynastyEngine.advanceWeek(current)
+        val newCrisis = updated.crises.firstOrNull { c -> !c.resolved && current.crises.none { it.id == c.id } }
         val rngHit = _uiState.value.pendingHearing == null && kotlin.random.Random.nextDouble() < updated.commission.testingEnum.catchChance * 0.7
         if (rngHit) {
             val (tested, hearing, testMsg) = CommissionRegulatoryEngine.runOutOfCompetitionPanel(updated)
             if (hearing != null) {
                 _uiState.update { it.copy(pendingHearing = hearing, showHearingModal = true) }
-                commit(tested, testMsg)
-                return
+                commit(tested, testMsg); return
             }
+        }
+        if (newCrisis != null && newCrisis.dialogue.isNotEmpty() && _uiState.value.activeCrisisModal == null) {
+            _uiState.update { it.copy(activeCrisisModal = newCrisis, crisisOutcome = null) }
         }
         commit(updated, msg)
     }
 
-    fun bookBout(
-        eventId: String,
-        redFighterId: String,
-        blueFighterId: String,
-        isTitleFight: Boolean,
-        slot: BoutSlot,
-        boutDiscipline: Discipline? = null
-    ) {
-        val current = _uiState.value.gameState ?: return
-        val (updated, msg) = DynastyEngine.bookBout(current, eventId, redFighterId, blueFighterId, isTitleFight, slot, boutDiscipline)
-        commit(updated, msg)
-    }
-
-    fun moveBoutSlot(eventId: String, boutId: String, newSlot: BoutSlot) {
-        val current = _uiState.value.gameState ?: return
-        val (updated, msg) = DynastyEngine.moveBoutSlot(current, eventId, boutId, newSlot)
-        commit(updated, msg)
-    }
-
-    fun reorderBoutSlotStep(eventId: String, boutId: String, moveUp: Boolean) {
-        val current = _uiState.value.gameState ?: return
-        val (updated, msg) = DynastyEngine.reorderBoutSlotStep(current, eventId, boutId, moveUp)
-        commit(updated, msg)
-    }
-
-    fun toggleBoutTitleFight(eventId: String, boutId: String) {
-        val current = _uiState.value.gameState ?: return
-        val (updated, msg) = DynastyEngine.toggleBoutTitleFight(current, eventId, boutId)
-        commit(updated, msg)
-    }
-
+    fun bookBout(eventId: String, redFighterId: String, blueFighterId: String, isTitleFight: Boolean, slot: BoutSlot, boutDiscipline: Discipline? = null) =
+        applyPair { DynastyEngine.bookBout(it, eventId, redFighterId, blueFighterId, isTitleFight, slot, boutDiscipline) }
+    fun moveBoutSlot(eventId: String, boutId: String, newSlot: BoutSlot) = applyPair { DynastyEngine.moveBoutSlot(it, eventId, boutId, newSlot) }
+    fun reorderBoutSlotStep(eventId: String, boutId: String, moveUp: Boolean) = applyPair { DynastyEngine.reorderBoutSlotStep(it, eventId, boutId, moveUp) }
+    fun toggleBoutTitleFight(eventId: String, boutId: String) = applyPair { DynastyEngine.toggleBoutTitleFight(it, eventId, boutId) }
     fun removeBout(eventId: String, boutId: String) {
         val current = _uiState.value.gameState ?: return
         commit(DynastyEngine.removeBout(current, eventId, boutId), "Bout removed from card.")
@@ -136,98 +103,81 @@ class CombatViewModel(application: Application) : AndroidViewModel(application) 
     fun createNewEvent(title: String, discipline: Discipline, city: String, venue: String) {
         val current = _uiState.value.gameState ?: return
         val (updated, msg) = DynastyEngine.createNewEvent(current, title, discipline, city, venue)
-        val createdId = updated.events.lastOrNull()?.id
-        _uiState.update { it.copy(selectedEventId = createdId) }
+        _uiState.update { it.copy(selectedEventId = updated.events.lastOrNull()?.id) }
         commit(updated, msg)
     }
-
-    fun createConfiguredEvent(
-        title: String,
-        eventType: EventType,
-        cityPreset: HostCityPreset,
-        primaryDiscipline: Discipline,
-        isMixedRules: Boolean
-    ) {
+    fun createConfiguredEvent(title: String, eventType: EventType, cityPreset: HostCityPreset, primaryDiscipline: Discipline, isMixedRules: Boolean) {
         val current = _uiState.value.gameState ?: return
         val (updated, msg) = DynastyEngine.createConfiguredEvent(current, title, eventType, cityPreset, primaryDiscipline, isMixedRules)
-        val createdId = updated.events.lastOrNull()?.id
-        _uiState.update { it.copy(selectedEventId = createdId) }
+        _uiState.update { it.copy(selectedEventId = updated.events.lastOrNull()?.id) }
         commit(updated, msg)
     }
 
-    fun signFreeAgent(fighterId: String, showPurse: Long, winBonus: Long, fights: Int) {
-        val current = _uiState.value.gameState ?: return
-        val (updated, msg) = DynastyEngine.signFreeAgent(current, fighterId, showPurse, winBonus, fights)
-        commit(updated, msg)
-    }
-
-    fun renewContract(fighterId: String, showPurse: Long, winBonus: Long, fights: Int, ppvPoints: Double) {
-        val current = _uiState.value.gameState ?: return
-        val (updated, msg) = DynastyEngine.renewContract(current, fighterId, showPurse, winBonus, fights, ppvPoints)
-        commit(updated, msg)
-    }
-
+    fun signFreeAgent(fighterId: String, showPurse: Long, winBonus: Long, fights: Int) = applyPair { DynastyEngine.signFreeAgent(it, fighterId, showPurse, winBonus, fights) }
+    fun renewContract(fighterId: String, showPurse: Long, winBonus: Long, fights: Int, ppvPoints: Double) = applyPair { DynastyEngine.renewContract(it, fighterId, showPurse, winBonus, fights, ppvPoints) }
     fun releaseFighter(fighterId: String) {
         val current = _uiState.value.gameState ?: return
         commit(DynastyEngine.releaseFighter(current, fighterId), "Fighter released to free agency.")
         _uiState.update { it.copy(inspectFighterId = null) }
     }
+    fun finalizeNegotiatedContract(fighterId: String, isFreeAgent: Boolean, offer: NegotiationOffer) = applyPair { DynastyEngine.finalizeNegotiatedContract(it, fighterId, isFreeAgent, offer) }
+    fun recordNegotiationWalkAway(fighterId: String) = applyPair { DynastyEngine.recordWalkAwayMorale(it, fighterId) }
 
-    fun finalizeNegotiatedContract(fighterId: String, isFreeAgent: Boolean, offer: NegotiationOffer) {
+    // EXPANSION: CUSTOM FIGHTER LAB, FEEDER SERIES & CO-PROMOTION SUMMIT
+    fun injectCustomFighter(draft: CustomFighterDraft) {
         val current = _uiState.value.gameState ?: return
-        val (updated, msg) = DynastyEngine.finalizeNegotiatedContract(current, fighterId, isFreeAgent, offer)
+        val (updated, msg) = CustomFighterLabEngine.injectCustomFighter(current, draft)
+        if (updated !== current) _uiState.update { it.copy(showFighterLabDrawer = false, selectedTab = DynastyTab.ROSTER) }
         commit(updated, msg)
     }
-
-    fun recordNegotiationWalkAway(fighterId: String) {
+    fun simulateFeederMonth() = applyPair { FeederLeagueEngine.simulateFeederMonth(it) }
+    fun addScoutingBudget(amount: Long) = applyPair { FeederLeagueEngine.transferToScoutingBudget(it, amount) }
+    fun scoutProspect(prospectId: String) = applyPair { FeederLeagueEngine.scoutProspect(it, prospectId) }
+    fun signDevelopmentContract(prospectId: String) = applyPair { FeederLeagueEngine.signDevelopmentContract(it, prospectId) }
+    fun signCoPromotionDeal(ourFighterId: String, rival: RivalChampionPreset, splitPct: Int, ruleset: CoPromoRuleset, venue: NeutralVenueOption) {
         val current = _uiState.value.gameState ?: return
-        val (updated, msg) = DynastyEngine.recordWalkAwayMorale(current, fighterId)
+        val (updated, msg) = CoPromotionEngine.signCoPromotionDeal(current, ourFighterId, rival, splitPct, ruleset, venue)
+        if (updated !== current) {
+            _uiState.update { it.copy(showCoPromoSummit = false, selectedEventId = updated.events.lastOrNull()?.id) }
+        }
         commit(updated, msg)
     }
 
     fun resolveCrisis(crisisId: String, optionId: String) {
         val current = _uiState.value.gameState ?: return
-        val (updated, msg) = DynastyEngine.resolveCrisis(current, crisisId, optionId)
+        val (updated, outcome, msg) = CrisisEventEngine.resolveCrisisWithOutcome(current, crisisId, optionId)
+        _uiState.update { it.copy(crisisOutcome = if (it.activeCrisisModal?.id == crisisId) outcome else it.crisisOutcome) }
         commit(updated, msg)
+    }
+    fun openCrisisModal(crisis: Crisis) = _uiState.update { it.copy(activeCrisisModal = crisis, crisisOutcome = null) }
+    fun dismissCrisisModal() = _uiState.update { it.copy(activeCrisisModal = null, crisisOutcome = null) }
+    fun triggerRandomCrisis() {
+        val current = _uiState.value.gameState ?: return
+        val (updated, crisis) = CrisisEventEngine.triggerNewCrisisModal(current)
+        if (crisis != null) {
+            _uiState.update { it.copy(activeCrisisModal = crisis, crisisOutcome = null) }
+            commit(updated, "BREAKING CRISIS: ${crisis.title}")
+        }
     }
 
     fun updateTestingPolicy(policy: TestingPolicy) {
         val current = _uiState.value.gameState ?: return
         commit(DynastyEngine.updateTestingPolicy(current, policy), "Drug testing policy: ${policy.label}")
     }
-
     fun updateRefStrictness(level: Int) {
         val current = _uiState.value.gameState ?: return
         commit(DynastyEngine.updateRefStrictness(current, level), "Referee stoppage strictness set to $level/3.")
     }
-
-    fun submitSuspensionAppeal(fighterId: String) {
-        val current = _uiState.value.gameState ?: return
-        val (updated, msg) = DynastyEngine.submitSuspensionAppeal(current, fighterId)
-        commit(updated, msg)
-    }
-
-    fun orderRandomDrugTest(fighterId: String) {
-        val current = _uiState.value.gameState ?: return
-        val (updated, msg) = DynastyEngine.orderRandomDrugTest(current, fighterId)
-        commit(updated, msg)
-    }
-
+    fun submitSuspensionAppeal(fighterId: String) = applyPair { DynastyEngine.submitSuspensionAppeal(it, fighterId) }
+    fun orderRandomDrugTest(fighterId: String) = applyPair { DynastyEngine.orderRandomDrugTest(it, fighterId) }
     fun runOocDrugPanel() {
         val current = _uiState.value.gameState ?: return
         val (updated, hearing, msg) = CommissionRegulatoryEngine.runOutOfCompetitionPanel(current)
         if (hearing != null) _uiState.update { it.copy(pendingHearing = hearing, showHearingModal = true) }
         commit(updated, msg)
     }
-
-    fun openHearingModal() {
-        if (_uiState.value.pendingHearing != null) _uiState.update { it.copy(showHearingModal = true) }
-    }
-
-    fun dismissHearingModal() {
-        _uiState.update { it.copy(showHearingModal = false) }
-    }
-
+    fun openHearingModal() { if (_uiState.value.pendingHearing != null) _uiState.update { it.copy(showHearingModal = true) } }
+    fun dismissHearingModal() = _uiState.update { it.copy(showHearingModal = false) }
     fun issueCommissionRuling(ruling: CommissionHearingRuling) {
         val current = _uiState.value.gameState ?: return
         val hearing = _uiState.value.pendingHearing ?: return
@@ -235,30 +185,13 @@ class CombatViewModel(application: Application) : AndroidViewModel(application) 
         _uiState.update { it.copy(pendingHearing = null, showHearingModal = false) }
         commit(updated, msg)
     }
-
-    fun requestMedicalClearance(fighterId: String) {
-        val current = _uiState.value.gameState ?: return
-        val (updated, msg) = CommissionRegulatoryEngine.requestMedicalClearance(current, fighterId)
-        commit(updated, msg)
-    }
-
-    fun launchPressTour(eventId: String) {
-        val current = _uiState.value.gameState ?: return
-        val (updated, msg) = DynastyEngine.launchPressTour(current, eventId)
-        commit(updated, msg)
-    }
-
-    fun boostRivalry(rivalryId: String) {
-        val current = _uiState.value.gameState ?: return
-        val (updated, msg) = DynastyEngine.boostRivalry(current, rivalryId)
-        commit(updated, msg)
-    }
-
-    fun upgradeBroadcastTier() {
-        val current = _uiState.value.gameState ?: return
-        val (updated, msg) = DynastyEngine.upgradeBroadcastTier(current)
-        commit(updated, msg)
-    }
+    fun requestMedicalClearance(fighterId: String) = applyPair { CommissionRegulatoryEngine.requestMedicalClearance(it, fighterId) }
+    fun launchPressTour(eventId: String) = applyPair { DynastyEngine.launchPressTour(it, eventId) }
+    fun boostRivalry(rivalryId: String) = applyPair { DynastyEngine.boostRivalry(it, rivalryId) }
+    fun upgradeBroadcastTier() = applyPair { DynastyEngine.upgradeBroadcastTier(it) }
+    fun signMediaDeal(dealId: String) = applyPair { FinanceBroadcastEngine.signMediaDeal(it, dealId) }
+    fun counterRivalBid(bid: RivalPoachingBid) = applyPair { FinanceBroadcastEngine.counterRivalBid(it, bid) }
+    fun inductHallOfFame(fighterId: String) = applyPair { LegacyRecordsEngine.inductToHallOfFame(it, fighterId) }
 
     // FIGHT WEEK & LIVE FIGHT NIGHT FLOW
     fun launchFightNight(eventId: String) {
@@ -332,6 +265,13 @@ class CombatViewModel(application: Application) : AndroidViewModel(application) 
         val next = LiveSessionCursor.skipToFinish(session) ?: return
         autoPlayJob?.cancel()
         _uiState.update { it.copy(liveSession = next) }
+    }
+
+    fun quickSimPrelims() {
+        val session = _uiState.value.liveSession ?: return
+        val next = LiveSessionCursor.quickSimPrelims(session) ?: return
+        autoPlayJob?.cancel()
+        _uiState.update { it.copy(liveSession = next, toastMessage = "Prelims quick-simmed — Main Card live!") }
     }
 
     fun toggleAutoPlay() {

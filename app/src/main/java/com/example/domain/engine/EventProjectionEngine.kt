@@ -35,7 +35,10 @@ data class CardFinancialProjection(
     val totalRevenue: Long,
     val totalExpenses: Long,
     val projectedNetProfit: Long,
-    val boutBreakdown: Map<String, BoutChemistry>
+    val boutBreakdown: Map<String, BoutChemistry>,
+    val isCoPromoted: Boolean = false,
+    val ppvSplitPct: Int = 100,
+    val coPromoBuyrateBonusPct: Int = 0
 )
 
 object EventProjectionEngine {
@@ -179,10 +182,12 @@ object EventProjectionEngine {
                 broadcastTier.ppvMultiplier *
                 eventType.ppvMultiplier *
                 (projectedHype / 76.0) *
-                state.media.hypeMultiplier
+                state.media.hypeMultiplier *
+                event.coPromoBuyrateMultiplier
             ).toLong()
         val ppvBuys = if (event.bouts.isEmpty()) 0L else max(8_000L, rawPpv)
-        val ppvRev = (ppvBuys * state.promotion.ppvPriceDollars * 0.48).toLong()
+        val ppvShareRatio = event.ppvSplitPct.coerceIn(50, 100) / 100.0
+        val ppvRev = (ppvBuys * state.promotion.ppvPriceDollars * 0.48 * ppvShareRatio).toLong()
         val broadcastRev = broadcastTier.rightsPerEvent + eventType.broadcastBonus
         val commissionFee = ((ticketGate + broadcastRev) * state.commission.sanctioningFeePct).toLong()
         val totalRev = ticketGate + ppvRev + broadcastRev
@@ -208,7 +213,10 @@ object EventProjectionEngine {
             totalRevenue = totalRev,
             totalExpenses = totalExp,
             projectedNetProfit = totalRev - totalExp,
-            boutBreakdown = breakdown
+            boutBreakdown = breakdown,
+            isCoPromoted = event.isCoPromoted,
+            ppvSplitPct = event.ppvSplitPct,
+            coPromoBuyrateBonusPct = ((event.coPromoBuyrateMultiplier - 1.0) * 100.0).roundToInt().coerceAtLeast(0)
         )
     }
 

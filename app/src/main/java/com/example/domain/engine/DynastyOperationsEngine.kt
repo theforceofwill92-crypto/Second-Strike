@@ -61,6 +61,7 @@ internal object DynastyOperationsEngine {
             totalExpenses = state.finances.totalExpenses + opsOverhead,
             sponsorRevenueTotal = state.finances.sponsorRevenueTotal + sponsorIncome,
             opsExpenseTotal = state.finances.opsExpenseTotal + opsOverhead,
+            mediaDealYearsLeft = if (newYear > state.promotion.year) max(0, state.finances.mediaDealYearsLeft - 1) else state.finances.mediaDealYearsLeft,
             transactions = (newTx + state.finances.transactions).take(60)
         )
 
@@ -70,10 +71,13 @@ internal object DynastyOperationsEngine {
         val newCrises = state.crises.toMutableList()
         var toastMsg = "Week $newWeek begins • Net cashflow +$${DynastyEngine.formatMoneyShort(netDelta)}"
 
-        if (unresolvedCount < 3 && activeFighter != null && rng.nextDouble() < 0.58) {
-            val crisis = generateDynamicCrisis(newWeek, activeFighter, state.events.firstOrNull { !it.completed }, rng)
-            newCrises.add(0, crisis)
-            toastMsg = "Week $newWeek • Alert: ${crisis.title}"
+        if (unresolvedCount < 3 && rng.nextDouble() < 0.62) {
+            val crisis = CrisisEventEngine.pickNextPart1Crisis(state, newWeek, rng)
+            if (crisis != null) {
+                val uniqueCrisis = crisis.copy(id = DynastyEngine.uid("cr"))
+                newCrises.add(0, uniqueCrisis)
+                toastMsg = "Week $newWeek • Crisis: ${uniqueCrisis.title}"
+            }
         }
 
         // Ensure there's always at least 2 upcoming events
@@ -97,7 +101,7 @@ internal object DynastyOperationsEngine {
             state.media.headlines
         }
 
-        val updatedState = state.copy(
+        val baseState = state.copy(
             promotion = state.promotion.copy(week = newWeek, year = newYear),
             roster = updatedRoster,
             events = updatedEvents,
@@ -107,6 +111,21 @@ internal object DynastyOperationsEngine {
             media = state.media.copy(headlines = updatedHeadlines.take(30)),
             savedAtMillis = System.currentTimeMillis()
         )
+        val feederState = if (newWeek % 4 == 0) {
+            val (fedState, fedMsg) = FeederLeagueEngine.simulateFeederMonth(baseState, seed + 41L)
+            toastMsg = "$toastMsg • $fedMsg"
+            fedState
+        } else {
+            FeederLeagueEngine.ensureInitialized(baseState)
+        }
+        val updatedState = if (newYear > state.promotion.year) {
+            val (agedState, summary) = CareerProgressionEngine.processAnnualCareerRollover(feederState, newYear, seed + 99L)
+            val retText = if (summary.retiredNames.isNotEmpty()) " • Retired: ${summary.retiredNames.joinToString()}" else ""
+            toastMsg = "YEAR $newYear! +${summary.prospectsGrown} prospects grew, ${summary.veteransDeclined} declined$retText"
+            agedState
+        } else {
+            feederState
+        }
         return updatedState to toastMsg
     }
 
@@ -181,73 +200,8 @@ internal object DynastyOperationsEngine {
     }
 
     fun resolveCrisis(state: GameState, crisisId: String, optionId: String): Pair<GameState, String> {
-        val crisis = state.crises.firstOrNull { it.id == crisisId && !it.resolved } ?: return state to "Crisis already resolved."
-        val option = crisis.options.firstOrNull { it.id == optionId } ?: return state to "Option not found."
-
-        val updatedCrises = state.crises.map {
-            if (it.id == crisisId) it.copy(resolved = true, resolvedSummary = option.resolutionSummary) else it
-        }
-        val updatedRoster = state.roster.map { f ->
-            if (f.id == crisis.relatedFighterId) {
-                f.copy(
-                    morale = (f.morale + option.moraleDelta).coerceIn(10, 100),
-                    status = when {
-                        option.suspendFighterWeeks > 0 -> FighterStatus.SUSPENDED.name
-                        option.injureFighterWeeks > 0 -> FighterStatus.INJURED.name
-                        else -> f.status
-                    },
-                    recoveryWeeks = max(f.recoveryWeeks, max(option.suspendFighterWeeks, option.injureFighterWeeks)),
-                    statusNote = when {
-                        option.suspendFighterWeeks > 0 -> "Suspended via crisis ruling"
-                        option.injureFighterWeeks > 0 -> "Medical hold"
-                        else -> f.statusNote
-                    }
-                )
-            } else f
-        }
-        val updatedEvents = if (crisis.relatedEventId != null && option.hypeDelta != 0) {
-            state.events.map {
-                if (it.id == crisis.relatedEventId) it.copy(hype = (it.hype + option.hypeDelta).coerceIn(15, 100)) else it
-            }
-        } else state.events
-
-        val updatedSuspensions = if (option.suspendFighterWeeks > 0 && crisis.relatedFighterId != null) {
-            val f = state.roster.firstOrNull { it.id == crisis.relatedFighterId }
-            if (f != null) state.commission.activeSuspensions + SuspensionEntry(f.id, f.name, crisis.title, option.suspendFighterWeeks, option.fineAmount, false)
-            else state.commission.activeSuspensions
-        } else state.commission.activeSuspensions
-
-        val tx = if (option.cashDelta != 0L) {
-            listOf(
-                FinancialTransaction(
-                    DynastyEngine.uid("tx"), state.promotion.week, "Crisis: ${crisis.title}", "Crisis",
-                    kotlin.math.abs(option.cashDelta),
-                    if (option.cashDelta > 0) TransactionType.REVENUE.name else TransactionType.EXPENSE.name
-                )
-            )
-        } else emptyList()
-
-        val updatedState = state.copy(
-            promotion = state.promotion.copy(
-                reputation = (state.promotion.reputation + option.reputationDelta).coerceIn(5, 100),
-                commissionStanding = (state.promotion.commissionStanding + option.commissionDelta).coerceIn(5, 100)
-            ),
-            roster = updatedRoster,
-            events = updatedEvents,
-            crises = updatedCrises,
-            commission = state.commission.copy(
-                activeSuspensions = updatedSuspensions,
-                auditLogs = (listOf(CommissionPolicyLog(DynastyEngine.uid("log"), state.promotion.week, crisis.title, option.label, option.commissionDelta >= 0)) + state.commission.auditLogs).take(30)
-            ),
-            finances = state.finances.copy(
-                cashBalance = state.finances.cashBalance + option.cashDelta,
-                totalRevenue = state.finances.totalRevenue + max(0L, option.cashDelta),
-                totalExpenses = state.finances.totalExpenses + max(0L, -option.cashDelta),
-                transactions = (tx + state.finances.transactions).take(60)
-            ),
-            savedAtMillis = System.currentTimeMillis()
-        )
-        return updatedState to option.resolutionSummary
+        val (updated, _, msg) = CrisisEventEngine.resolveCrisisWithOutcome(state, crisisId, optionId)
+        return updated to msg
     }
 
     fun updateTestingPolicy(state: GameState, policy: TestingPolicy): GameState =
@@ -380,47 +334,4 @@ internal object DynastyOperationsEngine {
         ) to "Upgraded to ${next.label}!"
     }
 
-    private fun generateDynamicCrisis(week: Int, fighter: Fighter, event: FightEvent?, rng: Random): Crisis {
-        val weightCutRisk = if (fighter.attributes.weightCutDifficulty >= 65) listOf(
-            Crisis(
-                id = DynastyEngine.uid("cr"), week = week, title = "Extreme Weight Cut Alert",
-                description = "${fighter.name} (Cut Difficulty ${fighter.attributes.weightCutDifficulty}/100) is struggling to hit the contracted limit ahead of weigh-ins.",
-                severity = CrisisSeverity.HIGH.name, category = "WEIGHT_CUT", relatedFighterId = fighter.id, relatedEventId = event?.id,
-                options = listOf(
-                    CrisisOption(DynastyEngine.uid("opt"), "Approve Supervised Hydration & Nutrition", "-$45K • +5 Commission • +6 Morale", cashDelta = -45_000L, commissionDelta = 5, moraleDelta = 6, resolutionSummary = "Specialists stabilized ${fighter.name} safely on weight."),
-                    CrisisOption(DynastyEngine.uid("opt"), "Issue Catchweight Compromise", "+$20K fine • -4 Hype • +1 Commission", cashDelta = 20_000L, hypeDelta = -4, commissionDelta = 1, resolutionSummary = "Bout shifted to catchweight with a purse penalty.")
-                )
-            )
-        ) else emptyList()
-        val templates = weightCutRisk + listOf(
-            Crisis(
-                id = DynastyEngine.uid("cr"), week = week, title = "Contract Holdout Rumor",
-                description = "${fighter.name}'s management is demanding a restructuring fee before camp begins, threatening media silence.",
-                severity = CrisisSeverity.MEDIUM.name, category = "CONTRACT", relatedFighterId = fighter.id, relatedEventId = event?.id,
-                options = listOf(
-                    CrisisOption(DynastyEngine.uid("opt"), "Grant $40K Camp Stipend", "-$40K • +12 Morale • +3 Rep", cashDelta = -40_000L, moraleDelta = 12, reputationDelta = 3, resolutionSummary = "${fighter.name} locked in camp with full media cooperation."),
-                    CrisisOption(DynastyEngine.uid("opt"), "Enforce Existing Deal", "$0 • -14 Morale", moraleDelta = -14, resolutionSummary = "The camp stayed under contract, though tensions lingered.")
-                )
-            ),
-            Crisis(
-                id = DynastyEngine.uid("cr"), week = week, title = "Training Camp Sparring Cut",
-                description = "${fighter.name} sustained a minor eyebrow laceration in sparring. Doctors recommend precautionary clearance.",
-                severity = CrisisSeverity.HIGH.name, category = "INJURY", relatedFighterId = fighter.id, relatedEventId = event?.id,
-                options = listOf(
-                    CrisisOption(DynastyEngine.uid("opt"), "Bring in Specialist Surgeon", "-$35K • +4 Commission", cashDelta = -35_000L, commissionDelta = 4, moraleDelta = 6, resolutionSummary = "Cosmetic specialist cleared ${fighter.name} with zero downtime."),
-                    CrisisOption(DynastyEngine.uid("opt"), "Place on 3-Week Medical Hold", "Healthy return in 3 wks • +6 Commission", commissionDelta = 6, injureFighterWeeks = 3, resolutionSummary = "${fighter.name} rested properly under commission supervision.")
-                )
-            ),
-            Crisis(
-                id = DynastyEngine.uid("cr"), week = week, title = "Rival Promotion Poaching Bid",
-                description = "A competing syndicate floated a lucrative crossover offer to ${fighter.name} ahead of their next bout.",
-                severity = CrisisSeverity.MEDIUM.name, category = "CONTRACT", relatedFighterId = fighter.id, relatedEventId = event?.id,
-                options = listOf(
-                    CrisisOption(DynastyEngine.uid("opt"), "Match Loyalty Bonus ($60K)", "-$60K • +10 Morale • +4 Rep", cashDelta = -60_000L, moraleDelta = 10, reputationDelta = 4, resolutionSummary = "${fighter.name} publicly pledged loyalty to Apex Combat Dynasty."),
-                    CrisisOption(DynastyEngine.uid("opt"), "Hold Legal Exclusivity Line", "-4 Rep • -8 Morale", reputationDelta = -4, moraleDelta = -8, resolutionSummary = "Attorneys confirmed contract exclusivity, cooling relations slightly.")
-                )
-            )
-        )
-        return templates.random(rng)
-    }
 }

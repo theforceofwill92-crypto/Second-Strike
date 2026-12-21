@@ -173,6 +173,7 @@ internal fun BookBoutBottomSheet(
                         StatusBadge("RIVALRY HEAT ${previewChem.rivalryHeat} • HYPE SURGE", Rose400, Rose950)
                     }
                 }
+                FighterComparisonOverlay(red = redFighter, blue = blueFighter)
             }
 
             Text("CARD SLOT", style = MaterialTheme.typography.labelSmall, color = Slate400)

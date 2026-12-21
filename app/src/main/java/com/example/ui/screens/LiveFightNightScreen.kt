@@ -18,6 +18,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -27,12 +29,14 @@ import androidx.compose.ui.unit.sp
 import com.example.domain.model.*
 import com.example.ui.components.*
 import com.example.ui.theme.*
+import com.example.ui.viewmodel.LiveSessionCursor
 
 @Composable
 fun LiveFightNightScreen(
     session: LiveFightNightSession,
     onStep: () -> Unit,
     onSkipFinish: () -> Unit,
+    onQuickSimPrelims: () -> Unit = {},
     onToggleAutoPlay: () -> Unit,
     onFinishEvent: () -> Unit,
     onClose: () -> Unit
@@ -42,6 +46,17 @@ fun LiveFightNightScreen(
     val discipline = simBout?.bout?.disciplineEnum ?: event.disciplineEnum
     val accent = disciplineAccent(discipline)
     var showRoundTable by remember(session.currentBoutIndex) { mutableStateOf(false) }
+    val haptics = LocalHapticFeedback.current
+    val hasPrelims = remember(session) { LiveSessionCursor.hasPrelimsRemaining(session) }
+
+    // Round-end & finish haptic bell cues
+    LaunchedEffect(session.currentBoutIndex, session.currentRoundIndex, session.isBoutFinished) {
+        if (session.currentRoundIndex >= 0) {
+            haptics.performHapticFeedback(
+                if (session.isBoutFinished) HapticFeedbackType.LongPress else HapticFeedbackType.TextHandleMove
+            )
+        }
+    }
 
     Box(
         modifier = Modifier
@@ -324,7 +339,20 @@ fun LiveFightNightScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                if (!session.isBoutFinished) {
+                if (hasPrelims) {
+                    OutlinedButton(
+                        onClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                            onQuickSimPrelims()
+                        },
+                        border = BorderStroke(1.dp, Amber400),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = Amber400),
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.height(48.dp).testTag("sim_prelims_button")
+                    ) {
+                        Text("SIM PRELIMS", fontWeight = FontWeight.Bold, fontSize = 11.sp, maxLines = 1)
+                    }
+                } else if (!session.isBoutFinished) {
                     OutlinedButton(
                         onClick = onToggleAutoPlay,
                         border = BorderStroke(1.dp, if (session.autoPlaying) Amber400 else Slate700),
@@ -341,7 +369,7 @@ fun LiveFightNightScreen(
                         shape = RoundedCornerShape(10.dp),
                         modifier = Modifier.height(48.dp).testTag("skip_round_button")
                     ) {
-                        Text("DECISION", fontWeight = FontWeight.Bold)
+                        Text("DECISION", fontWeight = FontWeight.Bold, fontSize = 11.sp, maxLines = 1)
                     }
                 }
                 Button(

@@ -1,7 +1,9 @@
 package com.example.ui.viewmodel
 
+import com.example.domain.engine.CrisisOutcomeSummary
 import com.example.domain.engine.FightWeekSession
 import com.example.domain.engine.PendingDrugHearing
+import com.example.domain.model.Crisis
 import com.example.domain.model.GameState
 import com.example.domain.model.LiveFightNightSession
 
@@ -9,6 +11,7 @@ enum class DynastyTab(val label: String) {
     DASHBOARD("Dashboard"),
     ROSTER("Roster & Rankings"),
     MATCHMAKING("Matchmaking"),
+    FEEDER("Feeder Series"),
     COMMISSION("Commission Desk"),
     FINANCE("Finance & Broadcast"),
     LEGACY("Legacy Archives")
@@ -25,6 +28,10 @@ data class CombatUiState(
     val fightWeekSession: FightWeekSession? = null,
     val pendingHearing: PendingDrugHearing? = null,
     val showHearingModal: Boolean = false,
+    val activeCrisisModal: Crisis? = null,
+    val crisisOutcome: CrisisOutcomeSummary? = null,
+    val showFighterLabDrawer: Boolean = false,
+    val showCoPromoSummit: Boolean = false,
     val inspectFighterId: String? = null,
     val toastMessage: String? = null
 )

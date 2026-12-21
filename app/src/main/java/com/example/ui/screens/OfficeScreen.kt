@@ -261,39 +261,32 @@ fun OfficeScreen(
             }
         }
 
-        // Broadcast Tier Upgrade Card
-        val nextTier = BroadcastTier.entries.getOrNull(broadcastTier.ordinal + 1)
-        if (nextTier != null) {
-            item {
-                BroadcastCard(borderColor = Sky500.copy(alpha = 0.4f)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text("BROADCAST DEAL", style = MaterialTheme.typography.labelSmall, color = Sky400)
-                            Text(
-                                text = "Upgrade → ${nextTier.label}",
-                                style = MaterialTheme.typography.titleSmall,
-                                color = Slate50
-                            )
-                            Text(
-                                text = "${DynastyEngine.formatMoneyShort(nextTier.rightsPerEvent)}/event • Rep ${nextTier.minReputation}+",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = Slate400
-                            )
-                        }
-                        OutlinedButton(
-                            onClick = onUpgradeBroadcast,
-                            border = BorderStroke(1.dp, Sky400),
-                            colors = ButtonDefaults.outlinedButtonColors(contentColor = Sky400),
-                            shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier.height(48.dp)
-                        ) {
-                            Text(DynastyEngine.formatMoneyShort(nextTier.upgradeCost), fontWeight = FontWeight.Bold)
-                        }
+        // Active Media Deal Shortcut (full negotiation lives in Finance & Broadcast)
+        item {
+            BroadcastCard(
+                borderColor = Sky500.copy(alpha = 0.35f),
+                onClick = onOpenLedger,
+                modifier = Modifier.testTag("dashboard_media_deal_link")
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("MEDIA RIGHTS & TREASURY", style = MaterialTheme.typography.labelSmall, color = Sky400)
+                        Text(
+                            text = "${state.finances.mediaDealLabel} (${state.finances.mediaDealYearsLeft} yr left)",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = Slate50
+                        )
+                        Text(
+                            text = "Tap to manage TV deals, Event P&L & rival poaching",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Slate400
+                        )
                     }
+                    Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = "Open Finance & Broadcast", tint = Sky400)
                 }
             }
         }

@@ -40,7 +40,8 @@ fun EventsScreen(
     onCreateConfiguredEvent: (title: String, eventType: EventType, city: HostCityPreset, disc: Discipline, isMixed: Boolean) -> Unit,
     onLaunchFightNight: (String) -> Unit,
     onLaunchPressTour: (String) -> Unit,
-    onInspectFighter: (String) -> Unit
+    onInspectFighter: (String) -> Unit,
+    onOpenCoPromoSummit: () -> Unit = {}
 ) {
     val upcoming = state.events.filter { !it.completed }.sortedBy { it.week }
     val activeEvent = upcoming.firstOrNull { it.id == selectedEventId } ?: upcoming.firstOrNull()
@@ -84,6 +85,35 @@ fun EventsScreen(
             }
         }
 
+        // Co-Promotion Summit CTA
+        item {
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = Violet950.copy(alpha = 0.72f),
+                border = BorderStroke(1.dp, Violet400.copy(alpha = 0.55f)),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 52.dp)
+                    .clickable { onOpenCoPromoSummit() }
+                    .testTag("copromo_summit_button")
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Icon(Icons.Filled.Handshake, contentDescription = null, tint = Violet400, modifier = Modifier.size(20.dp))
+                        Column {
+                            Text("CO-PROMOTION SUMMIT", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), color = Slate50)
+                            Text("Book rival champion crossover • +45% PPV buyrate boost", style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp), color = Violet400)
+                        }
+                    }
+                    StatusBadge("OPEN", Violet400, Slate950)
+                }
+            }
+        }
+
         // Upcoming Events Strip
         item {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -114,7 +144,8 @@ fun EventsScreen(
                     accentColor = accent,
                     badgeContent = {
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            if (activeEvent.isMixedRules) StatusBadge("MIXED", Amber400, Amber950)
+                            if (activeEvent.isCoPromoted) StatusBadge("CO-PROMO +45%", Violet400, Violet950)
+                            else if (activeEvent.isMixedRules) StatusBadge("MIXED", Amber400, Amber950)
                             else DisciplineBadge(disc)
                         }
                     },

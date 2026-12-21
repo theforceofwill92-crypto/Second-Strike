@@ -87,6 +87,15 @@ internal fun EventProjectionCard(
             if (isMixedRules || projection.mixedRulesBonus > 0) {
                 item { StatusBadge("MIXED +${projection.mixedRulesBonus}", Amber400, Slate950) }
             }
+            if (projection.isCoPromoted) {
+                item {
+                    StatusBadge(
+                        "CO-PROMO +${projection.coPromoBuyrateBonusPct}% PPV (${projection.ppvSplitPct}/${100 - projection.ppvSplitPct})",
+                        Violet400,
+                        Violet950
+                    )
+                }
+            }
         }
 
         Spacer(Modifier.height(10.dp))

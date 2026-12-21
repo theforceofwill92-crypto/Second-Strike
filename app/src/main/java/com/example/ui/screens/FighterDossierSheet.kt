@@ -85,16 +85,29 @@ internal fun FighterDossierSheet(
                         if (isInterim) StatusBadge("INTERIM", Sky400, Sky950) else FighterStatusBadge(fighter)
                     }
                     Spacer(Modifier.height(5.dp))
-                    StatusBadge("ARCHETYPE: ${fighter.archetype}", Amber400, Amber950)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        StatusBadge("ARCHETYPE: ${fighter.archetype}", Amber400, Amber950)
+                        StatusBadge(
+                            fighter.careerPhase.uppercase(),
+                            when (fighter.careerPhase) {
+                                "Rising Prospect" -> Emerald400
+                                "Peak Prime" -> Sky400
+                                "Seasoned Veteran" -> Amber400
+                                "Retired Legend" -> Violet400
+                                else -> Rose400
+                            },
+                            Slate950
+                        )
+                    }
                 }
             }
 
             // Career Record Strip
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 KpiTile("Record", fighter.record.display, Slate50, modifier = Modifier.weight(1f))
-                KpiTile("KO / SUB / DEC", "${fighter.record.koWins}/${fighter.record.subWins}/${fighter.record.decWins}", Amber400, modifier = Modifier.weight(1.3f))
-                KpiTile("Finish %", "$finishPct%", Emerald400, modifier = Modifier.weight(0.9f))
-                KpiTile("OVR", "${fighter.overall}", Emerald400, modifier = Modifier.weight(0.75f))
+                KpiTile("KO/SUB/DEC", "${fighter.record.koWins}/${fighter.record.subWins}/${fighter.record.decWins}", Amber400, modifier = Modifier.weight(1.25f))
+                KpiTile("OVR / POT", "${fighter.overall}/${fighter.effectivePotential}", Emerald400, modifier = Modifier.weight(1f))
+                KpiTile("Finish %", "$finishPct%", Sky400, modifier = Modifier.weight(0.85f))
             }
 
             // Chin, Wear & Medical / Injury Status Card

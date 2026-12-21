@@ -107,6 +107,7 @@ fun CombatDynastyApp(viewModel: CombatViewModel) {
             session = liveSession,
             onStep = viewModel::stepLiveFightNight,
             onSkipFinish = viewModel::skipToBoutFinish,
+            onQuickSimPrelims = viewModel::quickSimPrelims,
             onToggleAutoPlay = viewModel::toggleAutoPlay,
             onFinishEvent = viewModel::completeLiveEvent,
             onClose = viewModel::closeLiveFightNight
@@ -150,15 +151,21 @@ fun CombatDynastyApp(viewModel: CombatViewModel) {
                     cash = state.finances.cashBalance,
                     rosterCount = state.roster.size,
                     crisisCount = unresolvedCrisesCount,
-                    onCrisisClick = {
-                        viewModel.selectOpsSection(0)
-                        viewModel.selectTab(DynastyTab.COMMISSION)
+                    onCrisisClick = { viewModel.selectOpsSection(0); viewModel.selectTab(DynastyTab.COMMISSION) },
+                    quickMenu = {
+                        com.example.ui.components.CommissionerQuickActionMenu(
+                            onAdvanceWeek = viewModel::advanceWeek,
+                            onOpenFighterLab = viewModel::openFighterLabDrawer,
+                            onOpenCoPromoSummit = viewModel::openCoPromoSummit,
+                            onSelectTab = viewModel::selectTab
+                        )
                     }
                 )
                 TopNavigationShell(
                     selectedTab = uiState.selectedTab,
                     crisisCount = unresolvedCrisesCount,
-                    onSelectTab = viewModel::selectTab
+                    onSelectTab = viewModel::selectTab,
+                    onOpenFighterLab = viewModel::openFighterLabDrawer
                 )
             }
         }
@@ -211,7 +218,15 @@ fun CombatDynastyApp(viewModel: CombatViewModel) {
                     onInspectFighter = { id ->
                         viewModel.inspectFighter(id)
                         viewModel.selectTab(DynastyTab.ROSTER)
-                    }
+                    },
+                    onOpenCoPromoSummit = viewModel::openCoPromoSummit
+                )
+                DynastyTab.FEEDER -> FeederSeriesScreen(
+                    state = state,
+                    onSimulateMonth = viewModel::simulateFeederMonth,
+                    onAddBudget = viewModel::addScoutingBudget,
+                    onScoutProspect = viewModel::scoutProspect,
+                    onSignDevelopment = viewModel::signDevelopmentContract
                 )
                 DynastyTab.COMMISSION -> OpsScreen(
                     state = state,
@@ -219,6 +234,8 @@ fun CombatDynastyApp(viewModel: CombatViewModel) {
                     pendingHearing = uiState.pendingHearing,
                     onSelectSection = viewModel::selectOpsSection,
                     onResolveCrisis = viewModel::resolveCrisis,
+                    onOpenCrisisModal = viewModel::openCrisisModal,
+                    onTriggerCrisis = viewModel::triggerRandomCrisis,
                     onUpdateTestingPolicy = viewModel::updateTestingPolicy,
                     onUpdateRefStrictness = viewModel::updateRefStrictness,
                     onSubmitAppeal = viewModel::submitSuspensionAppeal,
@@ -229,10 +246,12 @@ fun CombatDynastyApp(viewModel: CombatViewModel) {
                 )
                 DynastyTab.FINANCE -> FinanceBroadcastScreen(
                     state = state,
-                    onUpgradeBroadcast = viewModel::upgradeBroadcastTier
+                    onSignMediaDeal = viewModel::signMediaDeal,
+                    onCounterRivalBid = viewModel::counterRivalBid
                 )
                 DynastyTab.LEGACY -> LegacyArchiveScreen(
                     state = state,
+                    onInductHallOfFame = viewModel::inductHallOfFame,
                     onExportJson = { exportLauncher.launch("combat_dynasty_wk${state.promotion.week}.json") },
                     onImportJson = { importLauncher.launch(arrayOf("application/json", "text/plain")) },
                     onResetDynasty = viewModel::resetDynasty
@@ -249,6 +268,32 @@ fun CombatDynastyApp(viewModel: CombatViewModel) {
             onIssueRuling = viewModel::issueCommissionRuling
         )
     }
+
+    val activeCrisis = uiState.activeCrisisModal
+    if (activeCrisis != null) {
+        CrisisEventModal(
+            crisis = activeCrisis,
+            outcome = uiState.crisisOutcome,
+            onSelectOption = viewModel::resolveCrisis,
+            onDismiss = viewModel::dismissCrisisModal
+        )
+    }
+
+    if (uiState.showFighterLabDrawer) {
+        CustomFighterLabDrawer(
+            state = state,
+            onDismiss = viewModel::closeFighterLabDrawer,
+            onInjectFighter = viewModel::injectCustomFighter
+        )
+    }
+
+    if (uiState.showCoPromoSummit) {
+        CoPromotionSummitModal(
+            state = state,
+            onDismiss = viewModel::closeCoPromoSummit,
+            onSignDeal = viewModel::signCoPromotionDeal
+        )
+    }
 }
 
 @Composable
@@ -259,44 +304,30 @@ private fun BroadcastTopBar(
     cash: Long,
     rosterCount: Int,
     crisisCount: Int,
-    onCrisisClick: () -> Unit
+    onCrisisClick: () -> Unit,
+    quickMenu: @Composable () -> Unit
 ) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(
-                    text = "COMBAT DYNASTY",
-                    style = MaterialTheme.typography.headlineSmall.copy(fontSize = 19.sp, letterSpacing = 0.8.sp),
-                    color = Slate50,
-                    maxLines = 1
-                )
+                Text("COMBAT DYNASTY", style = MaterialTheme.typography.headlineSmall.copy(fontSize = 18.sp, letterSpacing = 0.6.sp), color = Slate50, maxLines = 1)
                 StatusBadge(text = "WK $week", color = Emerald400, backgroundColor = Emerald950)
                 StatusBadge(text = "$rosterCount FTR", color = Sky400, backgroundColor = Sky950)
             }
-            Text(
-                text = "$promotionName • $year • 4 Disciplines",
-                style = MaterialTheme.typography.labelSmall,
-                color = Slate400,
-                maxLines = 1
-            )
+            Text("$promotionName • $year • 4 Disciplines", style = MaterialTheme.typography.labelSmall, color = Slate400, maxLines = 1)
         }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(
-                text = DynastyEngine.formatMoneyShort(cash),
-                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                color = if (cash >= 0) Emerald400 else Rose400
-            )
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(DynastyEngine.formatMoneyShort(cash), style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), color = if (cash >= 0) Emerald400 else Rose400)
             if (crisisCount > 0) {
                 IconButton(onClick = onCrisisClick, modifier = Modifier.testTag("topbar_crisis_button")) {
                     Icon(Icons.Filled.Warning, contentDescription = "View active crises", tint = Rose400, modifier = Modifier.size(20.dp))
                 }
             }
+            quickMenu()
         }
     }
 }
@@ -305,7 +336,8 @@ private fun BroadcastTopBar(
 private fun TopNavigationShell(
     selectedTab: DynastyTab,
     crisisCount: Int,
-    onSelectTab: (DynastyTab) -> Unit
+    onSelectTab: (DynastyTab) -> Unit,
+    onOpenFighterLab: () -> Unit
 ) {
     LazyRow(
         modifier = Modifier
@@ -365,6 +397,32 @@ private fun TopNavigationShell(
                 }
             }
         }
+        item {
+            Surface(
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .clickable { onOpenFighterLab() }
+                    .testTag("top_nav_fighter_lab"),
+                shape = RoundedCornerShape(10.dp),
+                color = Violet950,
+                border = BorderStroke(1.dp, Violet400)
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Icon(Icons.Filled.PersonAdd, contentDescription = null, tint = Violet400, modifier = Modifier.size(16.dp))
+                    Text(
+                        text = "FIGHTER LAB",
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                        color = Violet400,
+                        maxLines = 1
+                    )
+                }
+            }
+        }
     }
 }
 
@@ -372,6 +430,7 @@ private fun tabIcon(tab: DynastyTab, selected: Boolean) = when (tab) {
     DynastyTab.DASHBOARD -> if (selected) Icons.Filled.Dashboard else Icons.Outlined.Dashboard
     DynastyTab.ROSTER -> if (selected) Icons.Filled.Groups else Icons.Outlined.Groups
     DynastyTab.MATCHMAKING -> if (selected) Icons.Filled.SportsMma else Icons.Outlined.SportsMma
+    DynastyTab.FEEDER -> if (selected) Icons.Filled.Radar else Icons.Outlined.Radar
     DynastyTab.COMMISSION -> if (selected) Icons.Filled.Gavel else Icons.Outlined.Gavel
     DynastyTab.FINANCE -> if (selected) Icons.Filled.AccountBalanceWallet else Icons.Outlined.AccountBalanceWallet
     DynastyTab.LEGACY -> if (selected) Icons.Filled.EmojiEvents else Icons.Outlined.EmojiEvents
