@@ -49,16 +49,22 @@ internal fun BookBoutBottomSheet(
     state: GameState,
     event: FightEvent,
     initialSlot: BoutSlot,
+    prefillRedId: String? = null,
+    prefillBlueId: String? = null,
     onDismiss: () -> Unit,
     onConfirm: (redId: String, blueId: String, isTitle: Boolean, slot: BoutSlot, boutDisc: Discipline) -> Unit
 ) {
-    var boutDisc by remember { mutableStateOf(event.disciplineEnum) }
-    val eligible = remember(state.roster, boutDisc) {
-        state.roster.filter { it.canCompeteIn(boutDisc) && it.isAvailableToFight }
-            .sortedWith(compareByDescending<Fighter> { it.isChampion }.thenByDescending { it.overall })
+    val initialDisc = remember(prefillRedId, event.id) {
+        prefillRedId?.let { id -> state.roster.firstOrNull { it.id == id }?.disciplineEnum } ?: event.disciplineEnum
     }
-    var redId by remember(boutDisc) { mutableStateOf(eligible.getOrNull(0)?.id ?: "") }
-    var blueId by remember(boutDisc) { mutableStateOf(eligible.getOrNull(1)?.id ?: "") }
+    var boutDisc by remember { mutableStateOf(initialDisc) }
+    val eligible = remember(state.roster, boutDisc, prefillRedId, prefillBlueId) {
+        state.roster.filter {
+            (it.canCompeteIn(boutDisc) && it.isAvailableToFight) || it.id == prefillRedId || it.id == prefillBlueId
+        }.sortedWith(compareByDescending<Fighter> { it.id == prefillRedId || it.id == prefillBlueId }.thenByDescending { it.isChampion }.thenByDescending { it.overall })
+    }
+    var redId by remember(boutDisc, prefillRedId) { mutableStateOf(prefillRedId?.takeIf { id -> eligible.any { it.id == id } } ?: eligible.getOrNull(0)?.id ?: "") }
+    var blueId by remember(boutDisc, prefillBlueId) { mutableStateOf(prefillBlueId?.takeIf { id -> eligible.any { it.id == id } } ?: eligible.getOrNull(1)?.id ?: "") }
     var slot by remember { mutableStateOf(initialSlot) }
     var isTitle by remember { mutableStateOf(initialSlot == BoutSlot.MAIN_EVENT) }
 

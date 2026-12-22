@@ -179,7 +179,7 @@ internal fun EventCompleteSummary(
                 shape = RoundedCornerShape(10.dp),
                 modifier = Modifier.fillMaxWidth().height(50.dp).testTag("return_office_button")
             ) {
-                Text("RETURN TO DYNASTY OFFICE", fontWeight = FontWeight.Bold)
+                Text("POST-FIGHT PRESS CONFERENCE", fontWeight = FontWeight.Bold)
             }
         }
     }

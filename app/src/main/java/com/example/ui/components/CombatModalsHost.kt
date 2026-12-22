@@ -1,0 +1,83 @@
+package com.example.ui.components
+
+import androidx.compose.runtime.Composable
+import com.example.domain.model.GameState
+import com.example.ui.screens.AnnualAwardsGalaDialog
+import com.example.ui.screens.CoPromotionSummitModal
+import com.example.ui.screens.CommissionHearingModal
+import com.example.ui.screens.CrisisEventModal
+import com.example.ui.screens.CustomFighterLabDrawer
+import com.example.ui.screens.HofInductionModal
+import com.example.ui.screens.PressConferenceModal
+import com.example.ui.viewmodel.CombatUiState
+import com.example.ui.viewmodel.CombatViewModel
+import com.example.ui.viewmodel.DynastyTab
+
+@Composable
+fun CombatModalsHost(
+    state: GameState,
+    uiState: CombatUiState,
+    viewModel: CombatViewModel
+) {
+    val activeHearing = uiState.pendingHearing
+    if (uiState.showHearingModal && activeHearing != null) {
+        CommissionHearingModal(
+            hearing = activeHearing,
+            onDismiss = viewModel::dismissHearingModal,
+            onIssueRuling = viewModel::issueCommissionRuling
+        )
+    }
+
+    uiState.activeCrisisModal?.let { activeCrisis ->
+        CrisisEventModal(
+            crisis = activeCrisis,
+            outcome = uiState.crisisOutcome,
+            onSelectOption = viewModel::resolveCrisis,
+            onDismiss = viewModel::dismissCrisisModal
+        )
+    }
+
+    if (uiState.showFighterLabDrawer) {
+        CustomFighterLabDrawer(
+            state = state,
+            onDismiss = viewModel::closeFighterLabDrawer,
+            onInjectFighter = viewModel::injectCustomFighter
+        )
+    }
+
+    if (uiState.showCoPromoSummit) {
+        CoPromotionSummitModal(
+            state = state,
+            onDismiss = viewModel::closeCoPromoSummit,
+            onSignDeal = viewModel::signCoPromotionDeal
+        )
+    }
+
+    uiState.activePressConference?.let { presser ->
+        PressConferenceModal(
+            conference = presser,
+            onSelectOption = viewModel::answerPressQuestion,
+            onDismiss = viewModel::dismissPressConference
+        )
+    }
+
+    uiState.showAwardsGalaModal?.let { ceremony ->
+        AnnualAwardsGalaDialog(
+            ceremony = ceremony,
+            activePrestigePerk = state.history.activePrestigePerk,
+            onViewLegacy = {
+                viewModel.dismissAwardsGala()
+                viewModel.selectTab(DynastyTab.LEGACY)
+            },
+            onDismiss = viewModel::dismissAwardsGala
+        )
+    }
+
+    uiState.activeHofInductionPreview?.let { preview ->
+        HofInductionModal(
+            preview = preview,
+            onConfirmInduction = viewModel::confirmHofInduction,
+            onDismiss = viewModel::dismissHofInductionModal
+        )
+    }
+}

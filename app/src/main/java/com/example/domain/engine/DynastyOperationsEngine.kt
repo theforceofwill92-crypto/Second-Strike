@@ -118,13 +118,21 @@ internal object DynastyOperationsEngine {
         } else {
             FeederLeagueEngine.ensureInitialized(baseState)
         }
+        val isDecember = ((newWeek - 1) % 52) >= 48
+        val awardsState = if (isDecember && feederState.history.annualAwards.none { it.year == state.promotion.year }) {
+            val (awdState, ceremony) = AwardsAndHofEngine.triggerDecemberAwards(feederState, state.promotion.year)
+            toastMsg = "DECEMBER GALA! ${state.promotion.year} Grade ${ceremony.reportCard.grade} • Perk: ${ceremony.reportCard.perkTitle}"
+            awdState
+        } else {
+            feederState
+        }
         val updatedState = if (newYear > state.promotion.year) {
-            val (agedState, summary) = CareerProgressionEngine.processAnnualCareerRollover(feederState, newYear, seed + 99L)
+            val (agedState, summary) = CareerProgressionEngine.processAnnualCareerRollover(awardsState, newYear, seed + 99L)
             val retText = if (summary.retiredNames.isNotEmpty()) " • Retired: ${summary.retiredNames.joinToString()}" else ""
             toastMsg = "YEAR $newYear! +${summary.prospectsGrown} prospects grew, ${summary.veteransDeclined} declined$retText"
             agedState
         } else {
-            feederState
+            awardsState
         }
         return updatedState to toastMsg
     }

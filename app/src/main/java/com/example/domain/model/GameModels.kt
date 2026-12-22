@@ -96,7 +96,10 @@ data class Fighter(
     val rivals: List<String> = emptyList(),
     val medicalSuspensionDays: Int = 0,
     val drugSuspensionMonths: Int = 0,
-    val potentialCeiling: Int = 0
+    val potentialCeiling: Int = 0,
+    val consecutiveKoLosses: Int = 0,
+    val peakStarPower: Int = 0,
+    val careerTitleDefenses: Int = 0
 ) {
     val disciplineEnum: Discipline get() = Discipline.entries.firstOrNull { it.name == primaryDiscipline } ?: Discipline.MMA
     val secondaryDisciplineEnum: Discipline? get() = secondaryDiscipline?.let { code -> Discipline.entries.firstOrNull { it.name == code } }
@@ -275,7 +278,8 @@ data class MediaState(
     val trendingTopic: String,
     val hypeMultiplier: Double,
     val headlines: List<Headline>,
-    val rivalries: List<Rivalry>
+    val rivalries: List<Rivalry>,
+    val socialFeed: List<SocialPost> = emptyList()
 )
 
 @JsonClass(generateAdapter = true)
@@ -405,7 +409,10 @@ data class HallOfFameEntry(
     val recordDisplay: String,
     val titlesLabel: String,
     val inductedWeek: Int,
-    val inductionQuote: String
+    val inductionQuote: String,
+    val careerPeakStarPower: Int = 85,
+    val titleDefensesCount: Int = 0,
+    val signatureWins: List<String> = emptyList()
 )
 
 @JsonClass(generateAdapter = true)
@@ -413,7 +420,9 @@ data class HistoryState(
     val boutResults: List<BoutResultRecord>,
     val titleLineage: List<TitleLineageEntry>,
     val milestones: List<String>,
-    val hallOfFame: List<HallOfFameEntry> = emptyList()
+    val hallOfFame: List<HallOfFameEntry> = emptyList(),
+    val annualAwards: List<AnnualAwardsCeremony> = emptyList(),
+    val activePrestigePerk: String = ""
 )
 
 @JsonClass(generateAdapter = true)

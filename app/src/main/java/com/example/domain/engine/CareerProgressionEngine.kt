@@ -7,7 +7,8 @@ data class CareerYearSummary(
     val newYear: Int,
     val prospectsGrown: Int,
     val veteransDeclined: Int,
-    val retiredNames: List<String>
+    val retiredNames: List<String>,
+    val retiredHofIds: List<String> = emptyList()
 )
 
 object CareerProgressionEngine {
@@ -24,6 +25,7 @@ object CareerProgressionEngine {
         val rng = Random(seed)
         val retiredIds = mutableSetOf<String>()
         val retiredNames = mutableListOf<String>()
+        val retiredHofIds = mutableListOf<String>()
         val headlines = mutableListOf<Headline>()
         val milestones = mutableListOf<String>()
         var prospectsGrown = 0
@@ -36,17 +38,20 @@ object CareerProgressionEngine {
             val curOvr = f.overall
             val ceil = f.effectivePotential
 
-            // Natural retirement check for older or heavily worn fighters
+            // Natural retirement check for older, worn, or 3-KO-loss fighters
             val retireChance = when {
                 aged >= 41 -> 0.85
                 aged >= 39 -> 0.55
-                aged >= 36 && (f.wear >= 55 || attr.chin <= 72 || f.streak <= -2) -> 0.42
+                f.consecutiveKoLosses >= 3 -> 0.65
+                aged >= 36 && (f.wear >= 55 || attr.chin <= 72 || f.streak <= -2) -> 0.48
+                aged >= 36 -> 0.25
                 aged >= 35 && f.wear >= 70 -> 0.30
                 else -> 0.0
             }
             if (retireChance > 0.0 && rng.nextDouble() < retireChance) {
                 retiredIds += f.id
                 retiredNames += f.name
+                if (AwardsAndHofEngine.isHofEligibleLegend(state, f)) retiredHofIds += f.id
                 headlines += Headline(
                     id = DynastyEngine.uid("hd"),
                     week = state.promotion.week,
@@ -158,7 +163,7 @@ object CareerProgressionEngine {
             }
         )
 
-        val summary = CareerYearSummary(newYear, prospectsGrown, veteransDeclined, retiredNames)
+        val summary = CareerYearSummary(newYear, prospectsGrown, veteransDeclined, retiredNames, retiredHofIds)
         val nextState = state.copy(
             roster = updatedRoster,
             divisions = updatedDivs,

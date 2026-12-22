@@ -58,6 +58,8 @@ internal object DynastyEventEngine {
                             titleDefenses = div.titleDefenses + 1,
                             interimChampionId = if (div.interimChampionId == sim.redFighter.id || div.interimChampionId == sim.blueFighter.id) null else div.interimChampionId
                         )
+                        val cIdx = updatedRoster.indexOfFirst { it.id == winnerId }
+                        if (cIdx >= 0) updatedRoster[cIdx] = updatedRoster[cIdx].copy(careerTitleDefenses = updatedRoster[cIdx].careerTitleDefenses + 1)
                         newHeadlines += Headline(
                             DynastyEngine.uid("hd"), state.promotion.week, "FIGHT",
                             "${newChamp?.name ?: "Champion"} Retains ${div.shortName} Title",
@@ -295,6 +297,8 @@ internal object DynastyEventEngine {
                 medReason, false
             )
         }
+        val newDraw = (fighter.drawPower + if (isWin) 3 else -1).coerceIn(25, 99)
+        val koLoss = !isWin && !isDraw && sim.method in setOf(FinishMethod.KO, FinishMethod.TKO)
         roster[idx] = CareerProgressionEngine.applyPostFightGrowth(
             fighter.copy(
                 record = updateRecord(fighter.record, isWin, isDraw, sim.method),
@@ -304,9 +308,11 @@ internal object DynastyEventEngine {
                     isWin -> if (fighter.streak > 0) fighter.streak + 1 else 1
                     else -> if (fighter.streak < 0) fighter.streak - 1 else -1
                 },
+                consecutiveKoLosses = if (koLoss) fighter.consecutiveKoLosses + 1 else 0,
+                peakStarPower = max(max(fighter.peakStarPower, fighter.drawPower), newDraw),
                 morale = (fighter.morale + if (isWin) 9 else -8).coerceIn(25, 100),
                 wear = (fighter.wear + if (isWin) 2 else 5).coerceIn(0, 100),
-                drawPower = (fighter.drawPower + if (isWin) 3 else -1).coerceIn(25, 99),
+                drawPower = newDraw,
                 status = if (medDays > 0) FighterStatus.INJURED.name else fighter.status,
                 recoveryWeeks = max(fighter.recoveryWeeks, medWeeks),
                 medicalSuspensionDays = max(fighter.medicalSuspensionDays, medDays),

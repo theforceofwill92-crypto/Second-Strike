@@ -41,12 +41,23 @@ fun EventsScreen(
     onLaunchFightNight: (String) -> Unit,
     onLaunchPressTour: (String) -> Unit,
     onInspectFighter: (String) -> Unit,
-    onOpenCoPromoSummit: () -> Unit = {}
+    onOpenCoPromoSummit: () -> Unit = {},
+    prefillGrudgePair: Pair<String, String>? = null,
+    onConsumePrefillPair: () -> Unit = {}
 ) {
     val upcoming = state.events.filter { !it.completed }.sortedBy { it.week }
     val activeEvent = upcoming.firstOrNull { it.id == selectedEventId } ?: upcoming.firstOrNull()
     var bookSlotTarget by remember { mutableStateOf<BoutSlot?>(null) }
+    var activePrefillPair by remember { mutableStateOf<Pair<String, String>?>(null) }
     var showCreateSheet by remember { mutableStateOf(false) }
+
+    LaunchedEffect(prefillGrudgePair) {
+        if (prefillGrudgePair != null && activeEvent != null) {
+            activePrefillPair = prefillGrudgePair
+            bookSlotTarget = BoutSlot.CO_MAIN
+            onConsumePrefillPair()
+        }
+    }
 
     val projection = remember(state, activeEvent) {
         activeEvent?.let { EventProjectionEngine.projectEvent(state, it) }
@@ -284,10 +295,13 @@ fun EventsScreen(
             state = state,
             event = activeEvent,
             initialSlot = bookSlotTarget!!,
-            onDismiss = { bookSlotTarget = null },
+            prefillRedId = activePrefillPair?.first,
+            prefillBlueId = activePrefillPair?.second,
+            onDismiss = { bookSlotTarget = null; activePrefillPair = null },
             onConfirm = { redId, blueId, isTitle, slot, boutDisc ->
                 onBookBout(activeEvent.id, redId, blueId, isTitle, slot, boutDisc)
                 bookSlotTarget = null
+                activePrefillPair = null
             }
         )
     }

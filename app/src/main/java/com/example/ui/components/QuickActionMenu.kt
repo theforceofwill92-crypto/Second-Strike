@@ -58,6 +58,11 @@ internal fun CommissionerQuickActionMenu(
             )
             HorizontalDivider(color = Slate800)
             DropdownMenuItem(
+                text = { Text("Media Hub", color = Rose400) },
+                leadingIcon = { Icon(Icons.Filled.Forum, contentDescription = null, tint = Rose400) },
+                onClick = { expanded = false; onSelectTab(DynastyTab.MEDIA) }
+            )
+            DropdownMenuItem(
                 text = { Text("Feeder Series", color = Sky400) },
                 leadingIcon = { Icon(Icons.Filled.Radar, contentDescription = null, tint = Sky400) },
                 onClick = { expanded = false; onSelectTab(DynastyTab.FEEDER) }

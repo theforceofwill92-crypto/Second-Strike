@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.domain.engine.DynastyEngine
+import com.example.ui.components.CombatModalsHost
 import com.example.ui.components.StatusBadge
 import com.example.ui.screens.*
 import com.example.ui.theme.*
@@ -219,7 +220,16 @@ fun CombatDynastyApp(viewModel: CombatViewModel) {
                         viewModel.inspectFighter(id)
                         viewModel.selectTab(DynastyTab.ROSTER)
                     },
-                    onOpenCoPromoSummit = viewModel::openCoPromoSummit
+                    onOpenCoPromoSummit = viewModel::openCoPromoSummit,
+                    prefillGrudgePair = uiState.prefillGrudgeMatchPair,
+                    onConsumePrefillPair = viewModel::clearPrefillGrudgeMatch
+                )
+                DynastyTab.MEDIA -> MediaHubScreen(
+                    state = state,
+                    onLikePost = viewModel::toggleLikePost,
+                    onSparkCallout = viewModel::sparkRandomCallout,
+                    onBoostRivalry = viewModel::boostRivalry,
+                    onBookGrudgeMatch = viewModel::bookGrudgeMatchInMatchmaking
                 )
                 DynastyTab.FEEDER -> FeederSeriesScreen(
                     state = state,
@@ -251,7 +261,8 @@ fun CombatDynastyApp(viewModel: CombatViewModel) {
                 )
                 DynastyTab.LEGACY -> LegacyArchiveScreen(
                     state = state,
-                    onInductHallOfFame = viewModel::inductHallOfFame,
+                    onOpenHofInduction = viewModel::openHofInductionModal,
+                    onRunAwardsGala = viewModel::runAwardsGalaNow,
                     onExportJson = { exportLauncher.launch("combat_dynasty_wk${state.promotion.week}.json") },
                     onImportJson = { importLauncher.launch(arrayOf("application/json", "text/plain")) },
                     onResetDynasty = viewModel::resetDynasty
@@ -260,40 +271,7 @@ fun CombatDynastyApp(viewModel: CombatViewModel) {
         }
     }
 
-    val activeHearing = uiState.pendingHearing
-    if (uiState.showHearingModal && activeHearing != null) {
-        CommissionHearingModal(
-            hearing = activeHearing,
-            onDismiss = viewModel::dismissHearingModal,
-            onIssueRuling = viewModel::issueCommissionRuling
-        )
-    }
-
-    val activeCrisis = uiState.activeCrisisModal
-    if (activeCrisis != null) {
-        CrisisEventModal(
-            crisis = activeCrisis,
-            outcome = uiState.crisisOutcome,
-            onSelectOption = viewModel::resolveCrisis,
-            onDismiss = viewModel::dismissCrisisModal
-        )
-    }
-
-    if (uiState.showFighterLabDrawer) {
-        CustomFighterLabDrawer(
-            state = state,
-            onDismiss = viewModel::closeFighterLabDrawer,
-            onInjectFighter = viewModel::injectCustomFighter
-        )
-    }
-
-    if (uiState.showCoPromoSummit) {
-        CoPromotionSummitModal(
-            state = state,
-            onDismiss = viewModel::closeCoPromoSummit,
-            onSignDeal = viewModel::signCoPromotionDeal
-        )
-    }
+    CombatModalsHost(state = state, uiState = uiState, viewModel = viewModel)
 }
 
 @Composable
@@ -430,6 +408,7 @@ private fun tabIcon(tab: DynastyTab, selected: Boolean) = when (tab) {
     DynastyTab.DASHBOARD -> if (selected) Icons.Filled.Dashboard else Icons.Outlined.Dashboard
     DynastyTab.ROSTER -> if (selected) Icons.Filled.Groups else Icons.Outlined.Groups
     DynastyTab.MATCHMAKING -> if (selected) Icons.Filled.SportsMma else Icons.Outlined.SportsMma
+    DynastyTab.MEDIA -> if (selected) Icons.Filled.Forum else Icons.Outlined.Forum
     DynastyTab.FEEDER -> if (selected) Icons.Filled.Radar else Icons.Outlined.Radar
     DynastyTab.COMMISSION -> if (selected) Icons.Filled.Gavel else Icons.Outlined.Gavel
     DynastyTab.FINANCE -> if (selected) Icons.Filled.AccountBalanceWallet else Icons.Outlined.AccountBalanceWallet

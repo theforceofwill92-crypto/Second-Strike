@@ -3,14 +3,18 @@ package com.example.ui.viewmodel
 import com.example.domain.engine.CrisisOutcomeSummary
 import com.example.domain.engine.FightWeekSession
 import com.example.domain.engine.PendingDrugHearing
+import com.example.domain.model.AnnualAwardsCeremony
 import com.example.domain.model.Crisis
 import com.example.domain.model.GameState
+import com.example.domain.model.HofInductionPreview
 import com.example.domain.model.LiveFightNightSession
+import com.example.domain.model.PressConferenceSession
 
 enum class DynastyTab(val label: String) {
     DASHBOARD("Dashboard"),
     ROSTER("Roster & Rankings"),
     MATCHMAKING("Matchmaking"),
+    MEDIA("Media Hub"),
     FEEDER("Feeder Series"),
     COMMISSION("Commission Desk"),
     FINANCE("Finance & Broadcast"),
@@ -30,8 +34,12 @@ data class CombatUiState(
     val showHearingModal: Boolean = false,
     val activeCrisisModal: Crisis? = null,
     val crisisOutcome: CrisisOutcomeSummary? = null,
+    val activePressConference: PressConferenceSession? = null,
+    val prefillGrudgeMatchPair: Pair<String, String>? = null,
     val showFighterLabDrawer: Boolean = false,
     val showCoPromoSummit: Boolean = false,
+    val showAwardsGalaModal: AnnualAwardsCeremony? = null,
+    val activeHofInductionPreview: HofInductionPreview? = null,
     val inspectFighterId: String? = null,
     val toastMessage: String? = null
 )

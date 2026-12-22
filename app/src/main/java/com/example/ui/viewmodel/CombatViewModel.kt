@@ -21,10 +21,11 @@ class CombatViewModel(application: Application) : AndroidViewModel(application) 
     val uiState: StateFlow<CombatUiState> = _uiState.asStateFlow()
 
     private var autoPlayJob: Job? = null
+    private var pendingPressConference: PressConferenceSession? = null
 
     init {
         viewModelScope.launch {
-            val loaded = FeederLeagueEngine.ensureInitialized(repository.loadOrCreate())
+            val loaded = MediaHubEngine.ensureSeededFeed(FeederLeagueEngine.ensureInitialized(repository.loadOrCreate()))
             _uiState.update {
                 it.copy(
                     isLoading = false,
@@ -84,7 +85,18 @@ class CombatViewModel(application: Application) : AndroidViewModel(application) 
                 commit(tested, testMsg); return
             }
         }
-        if (newCrisis != null && newCrisis.dialogue.isNotEmpty() && _uiState.value.activeCrisisModal == null) {
+        val newCeremony = updated.history.annualAwards.firstOrNull()?.takeIf { c -> current.history.annualAwards.none { it.year == c.year } }
+        val newRetiredLegend = updated.roster.firstOrNull { f ->
+            f.statusEnum == FighterStatus.RETIRED &&
+                current.roster.any { old -> old.id == f.id && old.statusEnum != FighterStatus.RETIRED } &&
+                updated.history.hallOfFame.none { it.fighterId == f.id } &&
+                AwardsAndHofEngine.isHofEligibleLegend(updated, f)
+        }
+        if (newCeremony != null) {
+            _uiState.update { it.copy(showAwardsGalaModal = newCeremony) }
+        } else if (newRetiredLegend != null && _uiState.value.activeHofInductionPreview == null) {
+            _uiState.update { it.copy(activeHofInductionPreview = AwardsAndHofEngine.buildHofPreview(updated, newRetiredLegend)) }
+        } else if (newCrisis != null && newCrisis.dialogue.isNotEmpty() && _uiState.value.activeCrisisModal == null) {
             _uiState.update { it.copy(activeCrisisModal = newCrisis, crisisOutcome = null) }
         }
         commit(updated, msg)
@@ -143,6 +155,25 @@ class CombatViewModel(application: Application) : AndroidViewModel(application) 
         commit(updated, msg)
     }
 
+    // MEDIA HUB, CALLOUTS & POST-FIGHT PRESS CONFERENCES
+    fun toggleLikePost(postId: String) { val cur = _uiState.value.gameState ?: return; commit(MediaHubEngine.toggleLikePost(cur, postId)) }
+    fun sparkRandomCallout() = applyPair { MediaHubEngine.sparkRandomCallout(it) }
+    fun bookGrudgeMatchInMatchmaking(fighterAId: String, fighterBId: String) {
+        val nextEv = _uiState.value.gameState?.events?.firstOrNull { !it.completed }?.id
+        _uiState.update { it.copy(selectedTab = DynastyTab.MATCHMAKING, selectedEventId = nextEv ?: it.selectedEventId, prefillGrudgeMatchPair = fighterAId to fighterBId) }
+    }
+    fun clearPrefillGrudgeMatch() = _uiState.update { it.copy(prefillGrudgeMatchPair = null) }
+    fun answerPressQuestion(option: PressOption) {
+        val current = _uiState.value.gameState ?: return
+        val conf = _uiState.value.activePressConference ?: return
+        val (updatedState, updatedConf) = MediaHubEngine.answerPressQuestion(current, conf, option)
+        _uiState.update { it.copy(activePressConference = updatedConf) }
+        commit(updatedState)
+    }
+    fun dismissPressConference() = _uiState.update {
+        it.copy(activePressConference = null, showHearingModal = it.pendingHearing != null, selectedTab = DynastyTab.MEDIA)
+    }
+
     fun resolveCrisis(crisisId: String, optionId: String) {
         val current = _uiState.value.gameState ?: return
         val (updated, outcome, msg) = CrisisEventEngine.resolveCrisisWithOutcome(current, crisisId, optionId)
@@ -191,7 +222,26 @@ class CombatViewModel(application: Application) : AndroidViewModel(application) 
     fun upgradeBroadcastTier() = applyPair { DynastyEngine.upgradeBroadcastTier(it) }
     fun signMediaDeal(dealId: String) = applyPair { FinanceBroadcastEngine.signMediaDeal(it, dealId) }
     fun counterRivalBid(bid: RivalPoachingBid) = applyPair { FinanceBroadcastEngine.counterRivalBid(it, bid) }
-    fun inductHallOfFame(fighterId: String) = applyPair { LegacyRecordsEngine.inductToHallOfFame(it, fighterId) }
+    fun inductHallOfFame(fighterId: String) = openHofInductionModal(fighterId)
+    fun runAwardsGalaNow() {
+        val current = _uiState.value.gameState ?: return
+        val (updated, ceremony) = AwardsAndHofEngine.triggerDecemberAwards(current, current.promotion.year)
+        _uiState.update { it.copy(showAwardsGalaModal = ceremony) }
+        commit(updated, "${ceremony.year} Awards Gala held • Grade ${ceremony.reportCard.grade} (${ceremony.reportCard.perkTitle})!")
+    }
+    fun dismissAwardsGala() = _uiState.update { it.copy(showAwardsGalaModal = null) }
+    fun openHofInductionModal(fighterId: String) {
+        val current = _uiState.value.gameState ?: return
+        val fighter = current.roster.firstOrNull { it.id == fighterId } ?: return
+        _uiState.update { it.copy(activeHofInductionPreview = AwardsAndHofEngine.buildHofPreview(current, fighter)) }
+    }
+    fun dismissHofInductionModal() = _uiState.update { it.copy(activeHofInductionPreview = null) }
+    fun confirmHofInduction(fighterId: String, customTribute: String) {
+        val current = _uiState.value.gameState ?: return
+        val (updated, msg) = AwardsAndHofEngine.inductWithCustomPlaque(current, fighterId, customTribute)
+        _uiState.update { it.copy(activeHofInductionPreview = null) }
+        commit(updated, msg)
+    }
 
     // FIGHT WEEK & LIVE FIGHT NIGHT FLOW
     fun launchFightNight(eventId: String) {
@@ -218,8 +268,9 @@ class CombatViewModel(application: Application) : AndroidViewModel(application) 
         val session = _uiState.value.fightWeekSession ?: return
         val disruption = session.activeDisruption as? FightWeekDisruption.MissedWeight ?: return
         val (updated, nextSession, msg) = FightWeekEngine.resolveMissedWeight(current, session, disruption, action)
+        val withBuzz = MediaHubEngine.postWeighInMiss(updated, disruption.fighterName, disruption.fighterId, disruption.weightOverLbs)
         _uiState.update { it.copy(fightWeekSession = nextSession) }
-        commit(updated, msg)
+        commit(withBuzz, msg)
     }
 
     fun resolveInjuryReplacement(candidate: ReplacementCandidate?) {
@@ -304,10 +355,18 @@ class CombatViewModel(application: Application) : AndroidViewModel(application) 
         val session = _uiState.value.liveSession ?: return
         if (session.finishedEvent) return
         autoPlayJob?.cancel()
-        val (updatedState, summary) = DynastyEngine.applyFightNightResults(state, session)
+        val (baseUpdated, summary) = DynastyEngine.applyFightNightResults(state, session)
+        val eventPosts = MediaHubEngine.generatePostsForEvent(baseUpdated, session)
+        var updatedState = baseUpdated.copy(
+            media = baseUpdated.media.copy(socialFeed = (eventPosts + baseUpdated.media.socialFeed).take(40))
+        )
         val postHearing = if (_uiState.value.pendingHearing == null) {
             CommissionRegulatoryEngine.rollPostFightDrugTest(updatedState, session.simulatedBouts)
         } else null
+        if (postHearing != null) {
+            updatedState = MediaHubEngine.postDrugFailure(updatedState, postHearing.fighterName, postHearing.fighterId, postHearing.source.label)
+        }
+        pendingPressConference = MediaHubEngine.buildPressConference(updatedState, session)
         _uiState.update {
             it.copy(
                 gameState = updatedState,
@@ -321,10 +380,13 @@ class CombatViewModel(application: Application) : AndroidViewModel(application) 
 
     fun closeLiveFightNight() {
         autoPlayJob?.cancel()
+        val nextPresser = pendingPressConference
+        pendingPressConference = null
         _uiState.update {
             it.copy(
                 liveSession = null,
-                showHearingModal = it.pendingHearing != null,
+                activePressConference = nextPresser ?: it.activePressConference,
+                showHearingModal = nextPresser == null && it.pendingHearing != null,
                 selectedEventId = it.gameState?.events?.firstOrNull { e -> !e.completed }?.id
             )
         }
