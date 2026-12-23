@@ -64,6 +64,19 @@ enum class Discipline(
         allowedTechniques = "Takedowns, Guard Passes, Back Control & Subs",
         scoringCriteria = listOf("Submission Finishes", "Locked Submission Attempts", "Back & Mount Control", "OT Fastest Escape Clock"),
         scoringSummary = "Sub-Only / Overtime Escape Clock"
+    ),
+    WRESTLING(
+        displayName = "Freestyle Wrestling",
+        shortCode = "WRE",
+        arenaType = "Open Wrestling Mat",
+        gloveSpec = "No Gloves",
+        standardRounds = 2,
+        titleRounds = 2,
+        roundMinutes = 3,
+        legalStrikes = listOf("No Strikes Legal (Wrestling Only)"),
+        allowedTechniques = "Takedowns, Reversals, Exposures, Push-Outs & Pins",
+        scoringCriteria = listOf("Takedowns (2 or 4 pts)", "Exposure / Near-Fall (2 or 4 pts)", "Reversals & Push-Outs (1 pt)", "Tech Fall (10-pt lead) / Pinfall"),
+        scoringSummary = "2×3m Periods • Points, 10-Pt Tech Fall & Pinfall"
     )
 }
 
@@ -127,7 +140,9 @@ enum class FinishMethod(val label: String) {
     MAJORITY_DEC("M-DEC"),
     OVERTIME_WIN("OT-ESC"),
     DRAW("DRAW"),
-    DOCTOR_STOP("DOC-TKO")
+    DOCTOR_STOP("DOC-TKO"),
+    TECH_FALL("TECH FALL"),
+    PINFALL("PINFALL")
 }
 
 enum class CrisisSeverity(val label: String) {

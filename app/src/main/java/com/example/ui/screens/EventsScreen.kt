@@ -42,6 +42,7 @@ fun EventsScreen(
     onLaunchPressTour: (String) -> Unit,
     onInspectFighter: (String) -> Unit,
     onOpenCoPromoSummit: () -> Unit = {},
+    onApplyVenueBooking: (String?, com.example.domain.engine.GlobalArena, Int, Int, Int) -> Unit = { _, _, _, _, _ -> },
     prefillGrudgePair: Pair<String, String>? = null,
     onConsumePrefillPair: () -> Unit = {}
 ) {
@@ -50,6 +51,7 @@ fun EventsScreen(
     var bookSlotTarget by remember { mutableStateOf<BoutSlot?>(null) }
     var activePrefillPair by remember { mutableStateOf<Pair<String, String>?>(null) }
     var showCreateSheet by remember { mutableStateOf(false) }
+    var showVenueModal by remember { mutableStateOf(false) }
 
     LaunchedEffect(prefillGrudgePair) {
         if (prefillGrudgePair != null && activeEvent != null) {
@@ -96,31 +98,36 @@ fun EventsScreen(
             }
         }
 
-        // Co-Promotion Summit CTA
+        // Co-Promotion Summit & Venue/Calendar Booking CTAs
         item {
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = Violet950.copy(alpha = 0.72f),
-                border = BorderStroke(1.dp, Violet400.copy(alpha = 0.55f)),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 52.dp)
-                    .clickable { onOpenCoPromoSummit() }
-                    .testTag("copromo_summit_button")
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = Violet950.copy(alpha = 0.72f),
+                    border = BorderStroke(1.dp, Violet400.copy(alpha = 0.55f)),
+                    modifier = Modifier.weight(1f).heightIn(min = 52.dp).clickable { onOpenCoPromoSummit() }.testTag("copromo_summit_button")
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Icon(Icons.Filled.Handshake, contentDescription = null, tint = Violet400, modifier = Modifier.size(20.dp))
+                    Row(modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Icon(Icons.Filled.Handshake, contentDescription = null, tint = Violet400, modifier = Modifier.size(18.dp))
                         Column {
-                            Text("CO-PROMOTION SUMMIT", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), color = Slate50)
-                            Text("Book rival champion crossover • +45% PPV buyrate boost", style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp), color = Violet400)
+                            Text("CO-PROMO SUMMIT", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold), color = Slate50, maxLines = 1)
+                            Text("+45% PPV boost", style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp), color = Violet400, maxLines = 1)
                         }
                     }
-                    StatusBadge("OPEN", Violet400, Slate950)
+                }
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = Sky950.copy(alpha = 0.72f),
+                    border = BorderStroke(1.dp, Sky400.copy(alpha = 0.55f)),
+                    modifier = Modifier.weight(1f).heightIn(min = 52.dp).clickable { showVenueModal = true }.testTag("venue_calendar_button")
+                ) {
+                    Row(modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Icon(Icons.Filled.Stadium, contentDescription = null, tint = Sky400, modifier = Modifier.size(18.dp))
+                        Column {
+                            Text("VENUE & CALENDAR", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold), color = Slate50, maxLines = 1)
+                            Text("12 arenas • 16W grid", style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp), color = Sky400, maxLines = 1)
+                        }
+                    }
                 }
             }
         }
@@ -312,6 +319,18 @@ fun EventsScreen(
             onCreate = { title, eventType, cityPreset, disc, isMixed ->
                 onCreateConfiguredEvent(title, eventType, cityPreset, disc, isMixed)
                 showCreateSheet = false
+            }
+        )
+    }
+
+    if (showVenueModal) {
+        VenueBookingModal(
+            state = state,
+            activeEvent = activeEvent,
+            onDismiss = { showVenueModal = false },
+            onConfirmBooking = { evId, arena, week, avgTicket, vipPkg ->
+                onApplyVenueBooking(evId, arena, week, avgTicket, vipPkg)
+                showVenueModal = false
             }
         )
     }

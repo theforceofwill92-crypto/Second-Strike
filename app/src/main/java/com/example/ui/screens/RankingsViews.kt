@@ -25,6 +25,7 @@ import com.example.domain.model.Contract
 import com.example.domain.model.Division
 import com.example.domain.model.Fighter
 import com.example.domain.model.FighterStatus
+import com.example.domain.model.RankingLedger
 import com.example.ui.components.*
 import com.example.ui.theme.*
 
@@ -32,6 +33,7 @@ import com.example.ui.theme.*
 internal fun DivisionRankingsCard(
     view: DivisionRankingView,
     contracts: List<Contract>,
+    rankingLedger: RankingLedger = RankingLedger(),
     onInspectFighter: (String) -> Unit
 ) {
     val div = view.division
@@ -132,6 +134,8 @@ internal fun DivisionRankingsCard(
                 rank = idx + 1,
                 fighter = contender,
                 contract = contracts.firstOrNull { it.fighterId == contender.id },
+                delta = rankingLedger.divRankDeltaByFighter[contender.id] ?: 0,
+                isNew = contender.id in rankingLedger.divNewBadges,
                 onClick = { onInspectFighter(contender.id) }
             )
             if (idx < view.contenders.lastIndex) {
@@ -221,6 +225,8 @@ private fun RankedContenderRow(
     rank: Int,
     fighter: Fighter,
     contract: Contract?,
+    delta: Int = 0,
+    isNew: Boolean = false,
     onClick: () -> Unit
 ) {
     Row(
@@ -252,6 +258,7 @@ private fun RankedContenderRow(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false)
                 )
+                RankMovementBadge(delta = delta, isNew = isNew)
                 if (fighter.statusEnum != FighterStatus.ACTIVE) {
                     StatusBadge(
                         text = if (fighter.statusEnum == FighterStatus.SUSPENDED) "SUSP" else "INJ",
@@ -290,6 +297,7 @@ private fun RankedContenderRow(
 internal fun P4PRankingsCard(
     entry: P4PRankingEntry,
     divisions: List<Division>,
+    rankingLedger: RankingLedger = RankingLedger(),
     onInspectFighter: (String) -> Unit
 ) {
     val fighter = entry.fighter
@@ -346,6 +354,10 @@ internal fun P4PRankingsCard(
                         fighter.isChampion -> StatusBadge("CHAMP", Amber400, Amber950)
                         entry.isInterimChampion -> StatusBadge("INTERIM", Sky400, Sky950)
                     }
+                    RankMovementBadge(
+                        delta = rankingLedger.p4pDeltaByFighter[fighter.id] ?: 0,
+                        isNew = fighter.id in rankingLedger.p4pNewBadges
+                    )
                 }
                 Spacer(Modifier.height(2.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -369,5 +381,14 @@ internal fun P4PRankingsCard(
                 Text("P4P IDX", style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp), color = Slate500)
             }
         }
+    }
+}
+
+@Composable
+internal fun RankMovementBadge(delta: Int, isNew: Boolean) {
+    when {
+        isNew -> StatusBadge(text = "NEW", color = Slate950, backgroundColor = Amber400)
+        delta > 0 -> StatusBadge(text = "▲ +$delta", color = Emerald400, backgroundColor = Emerald950)
+        delta < 0 -> StatusBadge(text = "▼ $delta", color = Rose400, backgroundColor = Rose950)
     }
 }

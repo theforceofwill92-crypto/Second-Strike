@@ -168,9 +168,16 @@ internal fun FinishProbabilityPanel(probs: FinishProbabilities, discipline: Disc
         }
         Spacer(Modifier.height(8.dp))
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ProbabilityTile("KO / TKO", probs.koTkoPct, Rose400, discipline != Discipline.GRAPPLING, Modifier.weight(1f))
-            ProbabilityTile("SUBMISSION", probs.submissionPct, Violet400, discipline == Discipline.MMA || discipline == Discipline.GRAPPLING, Modifier.weight(1f))
-            ProbabilityTile("DOC STOP", probs.doctorStopPct, Amber400, discipline != Discipline.GRAPPLING, Modifier.weight(1f))
+            if (discipline == Discipline.WRESTLING) {
+                StatusBadge("NO STRIKES", Slate200, Slate800)
+                StatusBadge("NO SUBS", Slate200, Slate800)
+                StatusBadge("TECH FALL: +10 PTS", Violet400, Violet950)
+                StatusBadge("PINFALL LEGAL", Amber400, Amber950)
+            } else {
+                ProbabilityTile("KO / TKO", probs.koTkoPct, Rose400, discipline != Discipline.GRAPPLING, Modifier.weight(1f))
+                ProbabilityTile("SUBMISSION", probs.submissionPct, Violet400, discipline == Discipline.MMA || discipline == Discipline.GRAPPLING, Modifier.weight(1f))
+                ProbabilityTile("DOC STOP", probs.doctorStopPct, Amber400, discipline != Discipline.GRAPPLING, Modifier.weight(1f))
+            }
         }
     }
 }
@@ -258,19 +265,21 @@ internal fun JudgeScorecardMatrix(cards: List<JudgeScorecard>, redName: String, 
 internal fun RoundByRoundBreakdown(rounds: List<RoundStats>, discipline: Discipline) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
-            Text("RD", style = MaterialTheme.typography.labelSmall, color = Slate500, modifier = Modifier.width(30.dp))
-            if (discipline != Discipline.GRAPPLING) {
+            val isMatOnly = discipline == Discipline.GRAPPLING || discipline == Discipline.WRESTLING
+            Text(if (discipline == Discipline.WRESTLING) "PD" else "RD", style = MaterialTheme.typography.labelSmall, color = Slate500, modifier = Modifier.width(30.dp))
+            if (!isMatOnly) {
                 Text("STRIKES", style = MaterialTheme.typography.labelSmall, color = Slate500, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
                 Text("KD", style = MaterialTheme.typography.labelSmall, color = Slate500, textAlign = TextAlign.Center, modifier = Modifier.width(46.dp))
             }
-            if (discipline == Discipline.MMA || discipline == Discipline.GRAPPLING) {
+            if (discipline == Discipline.MMA || isMatOnly) {
                 Text("TD / CTRL", style = MaterialTheme.typography.labelSmall, color = Slate500, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
             }
-            if (discipline == Discipline.GRAPPLING) {
+            if (isMatOnly) {
                 Text("PTS", style = MaterialTheme.typography.labelSmall, color = Slate500, textAlign = TextAlign.End, modifier = Modifier.width(54.dp))
             }
         }
         rounds.forEach { rd ->
+            val isMatOnly = discipline == Discipline.GRAPPLING || discipline == Discipline.WRESTLING
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -279,15 +288,15 @@ internal fun RoundByRoundBreakdown(rounds: List<RoundStats>, discipline: Discipl
                     .padding(horizontal = 8.dp, vertical = 7.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("R${rd.roundNumber}", style = MaterialTheme.typography.labelMedium.copy(fontFamily = MonoFontFamily), color = Amber400, modifier = Modifier.width(30.dp))
-                if (discipline != Discipline.GRAPPLING) {
+                Text("${if (discipline == Discipline.WRESTLING) "P" else "R"}${rd.roundNumber}", style = MaterialTheme.typography.labelMedium.copy(fontFamily = MonoFontFamily), color = Amber400, modifier = Modifier.width(30.dp))
+                if (!isMatOnly) {
                     Text("${rd.redSigStrikes} - ${rd.blueSigStrikes}", style = MaterialTheme.typography.labelMedium.copy(fontFamily = MonoFontFamily), color = Slate50, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
                     Text("${rd.redKnockdowns}-${rd.blueKnockdowns}", style = MaterialTheme.typography.labelMedium.copy(fontFamily = MonoFontFamily), color = if (rd.redKnockdowns + rd.blueKnockdowns > 0) Amber400 else Slate500, textAlign = TextAlign.Center, modifier = Modifier.width(46.dp))
                 }
-                if (discipline == Discipline.MMA || discipline == Discipline.GRAPPLING) {
+                if (discipline == Discipline.MMA || isMatOnly) {
                     Text("${rd.redTakedowns}/${rd.redControlSeconds}s - ${rd.blueTakedowns}/${rd.blueControlSeconds}s", style = MaterialTheme.typography.labelSmall.copy(fontFamily = MonoFontFamily), color = Sky400, textAlign = TextAlign.Center, modifier = Modifier.weight(1f), maxLines = 1)
                 }
-                if (discipline == Discipline.GRAPPLING) {
+                if (isMatOnly) {
                     Text("${rd.redPoints}-${rd.bluePoints}", style = MaterialTheme.typography.labelMedium.copy(fontFamily = MonoFontFamily), color = Emerald400, textAlign = TextAlign.End, modifier = Modifier.width(54.dp))
                 }
             }
@@ -332,6 +341,12 @@ internal fun ArenaVisualizerCanvas(
                 drawCircle(color = Slate950, radius = radius * 1.08f, center = Offset(cx, cy))
                 drawCircle(color = strokeColor, radius = radius * 1.08f, center = Offset(cx, cy), style = Stroke(width = 4f))
                 drawCircle(color = Emerald500.copy(alpha = 0.25f), radius = radius * 0.65f, center = Offset(cx, cy), style = Stroke(width = 2f))
+            }
+            Discipline.WRESTLING -> {
+                drawCircle(color = Slate950, radius = radius * 1.12f, center = Offset(cx, cy))
+                drawCircle(color = Rose500.copy(alpha = 0.55f), radius = radius * 1.02f, center = Offset(cx, cy), style = Stroke(width = 10f))
+                drawCircle(color = strokeColor, radius = radius * 1.12f, center = Offset(cx, cy), style = Stroke(width = 4f))
+                drawCircle(color = Violet400.copy(alpha = 0.45f), radius = radius * 0.55f, center = Offset(cx, cy), style = Stroke(width = 2.5f))
             }
         }
         drawCircle(color = Rose500, radius = if (winnerCorner == 1) 14f else 9f, center = Offset(cx - radius * 0.85f, cy))

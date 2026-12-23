@@ -40,6 +40,7 @@ data class CombatUiState(
     val showCoPromoSummit: Boolean = false,
     val showAwardsGalaModal: AnnualAwardsCeremony? = null,
     val activeHofInductionPreview: HofInductionPreview? = null,
+    val showSandboxDrawer: Boolean = false,
     val inspectFighterId: String? = null,
     val toastMessage: String? = null
 )

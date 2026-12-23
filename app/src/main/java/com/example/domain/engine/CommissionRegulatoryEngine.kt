@@ -110,7 +110,7 @@ object CommissionRegulatoryEngine {
                 val days = (45 + (45 - remainingHp).coerceAtLeast(0) + kdsAbsorbed * 15 + rng.nextInt(0, 25)).coerceIn(30, 180)
                 days to "Heavy war damage hold ($days days • HP $remainingHp%)"
             }
-            sim.bout.disciplineEnum != Discipline.GRAPPLING && (strikesAbsorbed >= 55 || remainingHp <= 62 || kdsAbsorbed >= 1) -> {
+            sim.bout.disciplineEnum !in setOf(Discipline.GRAPPLING, Discipline.WRESTLING) && (strikesAbsorbed >= 55 || remainingHp <= 62 || kdsAbsorbed >= 1) -> {
                 val days = rng.nextInt(30, 61)
                 days to "Post-fight precautionary suspension ($days days)"
             }

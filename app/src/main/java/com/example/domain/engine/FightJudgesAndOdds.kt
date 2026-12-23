@@ -94,6 +94,7 @@ internal object FightJudgesAndOdds {
                 val doc = (if (worstCut > 20) (worstCut - 16) * 0.55 else 3.0).times(refFactor).roundToInt().coerceIn(2, 38)
                 FinishProbabilities(koTkoPct = ko, submissionPct = sub, doctorStopPct = doc)
             }
+            Discipline.WRESTLING -> FinishProbabilities(koTkoPct = 0, submissionPct = 0, doctorStopPct = 0)
         }
     }
 
@@ -103,7 +104,7 @@ internal object FightJudgesAndOdds {
         m: RoundScoringMetrics,
         rng: Random
     ): Pair<Int, Int> {
-        if (discipline == Discipline.GRAPPLING) {
+        if (discipline == Discipline.GRAPPLING || discipline == Discipline.WRESTLING) {
             return when {
                 m.redPoints > m.bluePoints -> 10 to 9
                 m.bluePoints > m.redPoints -> 9 to 10

@@ -80,7 +80,7 @@ object CareerProgressionEngine {
                     val moraleFactor = if (f.morale >= 80) 1 else 0
                     val streakFactor = if (f.streak >= 2) 1 else 0
                     val gain = (1 + (gap / 5).coerceAtMost(2) + moraleFactor + streakFactor).coerceIn(1, 4)
-                    val isGrappler = f.disciplineEnum == Discipline.GRAPPLING
+                    val isGrappler = f.disciplineEnum == Discipline.GRAPPLING || f.disciplineEnum == Discipline.WRESTLING
                     val isStriker = f.disciplineEnum == Discipline.BOXING || f.disciplineEnum == Discipline.KICKBOXING
                     val newAttr = attr.copy(
                         striking = (attr.striking + if (isGrappler) gain / 2 else gain).coerceAtMost(ceil.coerceAtMost(98)),
@@ -184,11 +184,12 @@ object CareerProgressionEngine {
     fun applyPostFightGrowth(fighter: Fighter, isWin: Boolean): Fighter {
         if (!isWin || fighter.age > 26 || fighter.overall >= fighter.effectivePotential) return fighter
         val attr = fighter.attributes
+        val isWrestler = fighter.disciplineEnum == Discipline.WRESTLING
         val isGrappler = fighter.disciplineEnum == Discipline.GRAPPLING
-        val newAttr = if (isGrappler) {
-            attr.copy(grappling = (attr.grappling + 1).coerceAtMost(98), fightIq = (attr.fightIq + 1).coerceAtMost(96))
-        } else {
-            attr.copy(striking = (attr.striking + 1).coerceAtMost(98), fightIq = (attr.fightIq + 1).coerceAtMost(96))
+        val newAttr = when {
+            isWrestler -> attr.copy(wrestling = (attr.wrestling + 1).coerceAtMost(98), clinch = (attr.clinch + 1).coerceAtMost(98))
+            isGrappler -> attr.copy(grappling = (attr.grappling + 1).coerceAtMost(98), fightIq = (attr.fightIq + 1).coerceAtMost(96))
+            else -> attr.copy(striking = (attr.striking + 1).coerceAtMost(98), fightIq = (attr.fightIq + 1).coerceAtMost(96))
         }
         return fighter.copy(
             attributes = newAttr,

@@ -153,6 +153,7 @@ fun LiveFightNightScreen(
                                         text = when {
                                             session.isBoutFinished -> "FINAL"
                                             session.currentRoundIndex < 0 -> "WALKOUT"
+                                            discipline == Discipline.WRESTLING -> "P${session.currentRoundIndex + 1}"
                                             else -> "RD ${session.currentRoundIndex + 1}"
                                         },
                                         style = MaterialTheme.typography.headlineSmall.copy(fontFamily = MonoFontFamily, fontSize = 15.sp),
@@ -190,7 +191,8 @@ fun LiveFightNightScreen(
                                 Text(discipline.arenaType.uppercase(), style = MaterialTheme.typography.labelSmall, color = Slate400)
                                 Text(
                                     text = when {
-                                        session.isBoutFinished -> "${simBout.method.label} • R${simBout.finishRound} ${simBout.finishClock}"
+                                        session.isBoutFinished -> "${simBout.method.label} • ${if (discipline == Discipline.WRESTLING) "P" else "R"}${simBout.finishRound} ${simBout.finishClock}"
+                                        activeRound != null && discipline == Discipline.WRESTLING -> "PERIOD ${activeRound.roundNumber} • ${visibleRounds.sumOf { it.redPoints }}-${visibleRounds.sumOf { it.bluePoints }}"
                                         activeRound != null -> "ROUND ${activeRound.roundNumber} IN PROGRESS"
                                         else -> "RULES: ${discipline.allowedTechniques.uppercase().take(32)}"
                                     },
@@ -240,9 +242,9 @@ fun LiveFightNightScreen(
                                     )
                                     StatusBadge("RATING ${simBout.excitementScore}", Amber400, Amber950)
                                 }
-                                if (discipline == Discipline.GRAPPLING && simBout.overtimeNote.isNotEmpty()) {
+                                if ((discipline == Discipline.GRAPPLING || discipline == Discipline.WRESTLING) && simBout.overtimeNote.isNotEmpty()) {
                                     Spacer(Modifier.height(6.dp))
-                                    StatusBadge(simBout.overtimeNote, Sky400, Slate950)
+                                    StatusBadge(simBout.overtimeNote, if (discipline == Discipline.WRESTLING) Violet400 else Sky400, Slate950)
                                 } else if (simBout.judgeScorecards.isNotEmpty()) {
                                     Spacer(Modifier.height(10.dp))
                                     JudgeScorecardMatrix(simBout.judgeScorecards, red.name, blue.name)
@@ -278,22 +280,25 @@ fun LiveFightNightScreen(
                                 }
                                 Spacer(Modifier.height(8.dp))
                                 if (!showRoundTable) {
-                                    if (discipline != Discipline.GRAPPLING) {
+                                    val isMatOnly = discipline == Discipline.GRAPPLING || discipline == Discipline.WRESTLING
+                                    if (!isMatOnly) {
                                         TelemetryDuelBar("SIG STRIKES", visibleRounds.sumOf { it.redSigStrikes }, visibleRounds.sumOf { it.blueSigStrikes })
                                         Spacer(Modifier.height(8.dp))
                                         TelemetryDuelBar("KNOCKDOWNS", visibleRounds.sumOf { it.redKnockdowns }, visibleRounds.sumOf { it.blueKnockdowns })
                                     }
-                                    if (discipline == Discipline.MMA || discipline == Discipline.GRAPPLING) {
+                                    if (discipline == Discipline.MMA || isMatOnly) {
                                         if (discipline == Discipline.MMA) Spacer(Modifier.height(8.dp))
                                         TelemetryDuelBar("TAKEDOWNS", visibleRounds.sumOf { it.redTakedowns }, visibleRounds.sumOf { it.blueTakedowns })
                                         Spacer(Modifier.height(8.dp))
                                         TelemetryDuelBar("CONTROL (S)", visibleRounds.sumOf { it.redControlSeconds }, visibleRounds.sumOf { it.blueControlSeconds })
-                                        Spacer(Modifier.height(8.dp))
-                                        TelemetryDuelBar("SUB ATTEMPTS", visibleRounds.sumOf { it.redSubAttempts }, visibleRounds.sumOf { it.blueSubAttempts })
+                                        if (discipline != Discipline.WRESTLING) {
+                                            Spacer(Modifier.height(8.dp))
+                                            TelemetryDuelBar("SUB ATTEMPTS", visibleRounds.sumOf { it.redSubAttempts }, visibleRounds.sumOf { it.blueSubAttempts })
+                                        }
                                     }
-                                    if (discipline == Discipline.GRAPPLING) {
+                                    if (isMatOnly) {
                                         Spacer(Modifier.height(8.dp))
-                                        TelemetryDuelBar("POINTS", visibleRounds.sumOf { it.redPoints }, visibleRounds.sumOf { it.bluePoints })
+                                        TelemetryDuelBar(if (discipline == Discipline.WRESTLING) "TECH POINTS" else "POINTS", visibleRounds.sumOf { it.redPoints }, visibleRounds.sumOf { it.bluePoints })
                                     }
                                 } else {
                                     RoundByRoundBreakdown(visibleRounds, discipline)
@@ -313,13 +318,14 @@ fun LiveFightNightScreen(
                     items(allComments) { line ->
                         val tagColor = when (line.tag) {
                             "FINISH" -> Emerald400
-                            "KNOCKDOWN", "DOCTOR" -> Amber400
-                            "SUB" -> Rose400
+                            "KNOCKDOWN", "DOCTOR", "EXPOSURE" -> Amber400
+                            "SUB", "PUSHOUT" -> Rose400
+                            "TAKEDOWN", "REVERSAL" -> Violet400
                             else -> Sky400
                         }
-                        BroadcastCard(borderColor = if (line.tag in listOf("FINISH", "KNOCKDOWN", "DOCTOR", "SUB")) tagColor else Slate800) {
+                        BroadcastCard(borderColor = if (line.tag in listOf("FINISH", "KNOCKDOWN", "DOCTOR", "SUB", "EXPOSURE")) tagColor else Slate800) {
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                StatusBadge("R${line.round} ${line.clock}", Slate200, Slate800)
+                                StatusBadge("${if (discipline == Discipline.WRESTLING) "P" else "R"}${line.round} ${line.clock}", Slate200, Slate800)
                                 StatusBadge(line.tag, tagColor, Slate950)
                             }
                             Spacer(Modifier.height(5.dp))
@@ -382,7 +388,8 @@ fun LiveFightNightScreen(
                         text = when {
                             session.isBoutFinished && session.hasNextBout -> "NEXT BOUT"
                             session.isBoutFinished -> "POST-FIGHT BONUSES"
-                            session.currentRoundIndex < 0 -> "START FIGHT"
+                            session.currentRoundIndex < 0 -> if (discipline == Discipline.WRESTLING) "START MATCH" else "START FIGHT"
+                            discipline == Discipline.WRESTLING -> "NEXT PERIOD"
                             else -> "NEXT ROUND"
                         },
                         fontWeight = FontWeight.Bold

@@ -32,7 +32,8 @@ internal fun FighterDossierSheet(
     onDismiss: () -> Unit,
     onOpenNegotiation: () -> Unit,
     onRelease: () -> Unit,
-    onDrugTest: () -> Unit
+    onDrugTest: () -> Unit,
+    onTransitionToMma: () -> Unit = {}
 ) {
     val isInterim = division?.interimChampionId == fighter.id && !fighter.isChampion
     val finishPct = if (fighter.record.wins > 0) {
@@ -252,6 +253,36 @@ internal fun FighterDossierSheet(
                             style = MaterialTheme.typography.bodyMedium,
                             color = Slate50
                         )
+                    }
+                }
+            }
+
+            if (fighter.disciplineEnum == com.example.domain.model.Discipline.WRESTLING && fighter.statusEnum != FighterStatus.RETIRED) {
+                BroadcastCard(borderColor = Violet400.copy(alpha = 0.65f), containerColor = Violet950.copy(alpha = 0.45f)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("CROSS-DISCIPLINE PIPELINE", style = MaterialTheme.typography.labelSmall, color = Violet400)
+                        StatusBadge("WRE → MMA", Violet400, Slate950)
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        "Move ${fighter.name} into the matching MMA division while keeping elite wrestling (${fighter.attributes.wrestling}) and clinch (${fighter.attributes.clinch}) ratings intact.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Slate200
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    Button(
+                        onClick = onTransitionToMma,
+                        colors = ButtonDefaults.buttonColors(containerColor = Violet400, contentColor = Slate950),
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.fillMaxWidth().height(48.dp).testTag("transition_to_mma_button")
+                    ) {
+                        Icon(Icons.Filled.SwapHoriz, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("TRANSITION TO MMA", fontWeight = FontWeight.Bold)
                     }
                 }
             }

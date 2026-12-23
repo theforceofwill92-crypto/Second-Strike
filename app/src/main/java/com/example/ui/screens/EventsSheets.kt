@@ -57,14 +57,29 @@ internal fun BookBoutBottomSheet(
     val initialDisc = remember(prefillRedId, event.id) {
         prefillRedId?.let { id -> state.roster.firstOrNull { it.id == id }?.disciplineEnum } ?: event.disciplineEnum
     }
+    val initialGender = remember(prefillRedId) {
+        prefillRedId?.let { id -> state.roster.firstOrNull { it.id == id }?.gender } ?: "Men"
+    }
     var boutDisc by remember { mutableStateOf(initialDisc) }
-    val eligible = remember(state.roster, boutDisc, prefillRedId, prefillBlueId) {
+    var genderFilter by remember { mutableStateOf(initialGender) }
+    var weightFilter by remember { mutableStateOf("ALL") }
+    val weightOptions = remember(state.divisions, boutDisc, genderFilter) {
+        com.example.domain.engine.RankingsEngine.getWeightClassesFor(state.divisions, boutDisc.name, genderFilter)
+            .ifEmpty { ExpandedWeightClasses.forGender(genderFilter) }
+    }
+    LaunchedEffect(genderFilter, boutDisc) {
+        if (weightFilter != "ALL" && weightFilter !in weightOptions) weightFilter = "ALL"
+    }
+    val eligible = remember(state.roster, boutDisc, genderFilter, weightFilter, prefillRedId, prefillBlueId) {
         state.roster.filter {
-            (it.canCompeteIn(boutDisc) && it.isAvailableToFight) || it.id == prefillRedId || it.id == prefillBlueId
+            val genderOk = it.gender.equals(genderFilter, ignoreCase = true)
+            val weightOk = weightFilter == "ALL" || it.weightClass.equals(weightFilter, ignoreCase = true)
+            (it.canCompeteIn(boutDisc) && it.isAvailableToFight && genderOk && weightOk) ||
+                it.id == prefillRedId || it.id == prefillBlueId
         }.sortedWith(compareByDescending<Fighter> { it.id == prefillRedId || it.id == prefillBlueId }.thenByDescending { it.isChampion }.thenByDescending { it.overall })
     }
-    var redId by remember(boutDisc, prefillRedId) { mutableStateOf(prefillRedId?.takeIf { id -> eligible.any { it.id == id } } ?: eligible.getOrNull(0)?.id ?: "") }
-    var blueId by remember(boutDisc, prefillBlueId) { mutableStateOf(prefillBlueId?.takeIf { id -> eligible.any { it.id == id } } ?: eligible.getOrNull(1)?.id ?: "") }
+    var redId by remember(boutDisc, genderFilter, weightFilter, prefillRedId) { mutableStateOf(prefillRedId?.takeIf { id -> eligible.any { it.id == id } } ?: eligible.getOrNull(0)?.id ?: "") }
+    var blueId by remember(boutDisc, genderFilter, weightFilter, prefillBlueId) { mutableStateOf(prefillBlueId?.takeIf { id -> eligible.any { it.id == id } } ?: eligible.getOrNull(1)?.id ?: "") }
     var slot by remember { mutableStateOf(initialSlot) }
     var isTitle by remember { mutableStateOf(initialSlot == BoutSlot.MAIN_EVENT) }
 
@@ -105,6 +120,23 @@ internal fun BookBoutBottomSheet(
                 style = MaterialTheme.typography.headlineSmall,
                 color = Slate50
             )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                GenderTogglePill(
+                    selectedGender = genderFilter,
+                    includeAll = false,
+                    onSelect = { genderFilter = it }
+                )
+                Spacer(Modifier.width(8.dp))
+                WeightClassDropdown(
+                    selectedWeight = weightFilter,
+                    weightClasses = weightOptions,
+                    onSelect = { weightFilter = it }
+                )
+            }
             if (event.isMixedRules) {
                 Text("RULESET / DISCIPLINE", style = MaterialTheme.typography.labelSmall, color = Amber400)
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -5,14 +5,14 @@ import com.example.domain.model.*
 object InitialUniverse {
 
     fun createInitialGameState(): GameState {
-        val roster = buildRoster48()
-        val divisions = buildDivisions12()
+        val roster = buildRoster48() + ExpandedRoster24.buildRoster24() + WrestlingRosterPack.buildRoster()
+        val divisions = buildDivisions12() + ExpandedRoster24.buildExpandedDivisions() + WrestlingRosterPack.buildDivisions()
         val contracts = buildContracts(roster)
-        val events = buildInitialEvents()
+        val events = buildInitialEvents() + WrestlingRosterPack.buildInitialEvent()
 
         val promotion = PromotionState(
             name = "Apex Combat Dynasty",
-            tagline = "Four Disciplines. Twelve Crowns.",
+            tagline = "Five Disciplines. Twenty-Six Crowns.",
             week = 1,
             year = 2026,
             activeDisciplineFilter = "ALL",
@@ -68,7 +68,7 @@ object InitialUniverse {
                 Rivalry("riv_5", "box-lw-01", "mma-lw-02", Discipline.BOXING.name, 89, "Golden Boy vs. Dublin Storm Crossover"),
                 Rivalry("riv_6", "kb_mw_1", "kb_mw_2", Discipline.KICKBOXING.name, 80, "Dutch Kickboxing vs. Muay Thai Clinch"),
                 Rivalry("riv_7", "bjj_ow_1", "bjj_ow_2", Discipline.GRAPPLING.name, 84, "Back-Take Wizard vs. Leg Lock Specialist")
-            )
+            ) + ExpandedRoster24.buildExpandedRivalries() + WrestlingRosterPack.buildRivalries()
         )
 
         val finances = FinancesState(
@@ -145,7 +145,7 @@ object InitialUniverse {
         )
 
         return GameState(
-            schemaVersion = 3,
+            schemaVersion = 5,
             promotion = promotion,
             roster = roster,
             divisions = divisions,

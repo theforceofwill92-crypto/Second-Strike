@@ -30,7 +30,10 @@ class GameRepository(context: Context) {
         if (existing != null) {
             val parsed = runCatching { adapter.fromJson(existing.jsonPayload) }.getOrNull()
             if (parsed != null && parsed.schemaVersion >= 3 && parsed.roster.size >= 48) {
-                return@withContext parsed
+                val expanded = com.example.domain.data.ExpandedRoster24.ensureExpandedRoster(parsed)
+                val upgraded = com.example.domain.data.WrestlingRosterPack.ensureWrestlingRoster(expanded)
+                if (upgraded !== parsed) save(upgraded)
+                return@withContext upgraded
             }
         }
         val initial = InitialUniverse.createInitialGameState()
@@ -64,8 +67,10 @@ class GameRepository(context: Context) {
             if (parsed.roster.isEmpty() || parsed.divisions.isEmpty()) {
                 throw IllegalArgumentException("Save file is missing roster or divisions.")
             }
-            save(parsed)
-            parsed
+            val expanded = com.example.domain.data.ExpandedRoster24.ensureExpandedRoster(parsed)
+            val upgraded = com.example.domain.data.WrestlingRosterPack.ensureWrestlingRoster(expanded)
+            save(upgraded)
+            upgraded
         }
     }
 

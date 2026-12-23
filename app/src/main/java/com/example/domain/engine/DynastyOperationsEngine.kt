@@ -134,7 +134,7 @@ internal object DynastyOperationsEngine {
         } else {
             awardsState
         }
-        return updatedState to toastMsg
+        return AutomatedRankingEngine.applyInactivityDecay(updatedState) to toastMsg
     }
 
     fun signFreeAgent(state: GameState, fighterId: String, showPurse: Long, winBonus: Long, fights: Int): Pair<GameState, String> {

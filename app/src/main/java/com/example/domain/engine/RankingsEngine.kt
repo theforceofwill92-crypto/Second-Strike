@@ -88,33 +88,53 @@ object RankingsEngine {
         )
     }
 
-    fun getWeightClassesFor(divisions: List<Division>, disciplineFilter: String): List<String> {
-        val filtered = if (disciplineFilter == "ALL") divisions else divisions.filter { it.discipline == disciplineFilter }
-        return filtered.map { it.shortName.substringAfter(" ").let { raw ->
+    fun getWeightClassesFor(divisions: List<Division>, disciplineFilter: String, genderFilter: String = "ALL"): List<String> {
+        val filtered = divisions.filter {
+            (disciplineFilter == "ALL" || it.discipline == disciplineFilter) &&
+                (genderFilter == "ALL" || it.gender.equals(genderFilter, ignoreCase = true))
+        }
+        return filtered.map { div ->
+            val raw = div.shortName.substringAfterLast(" ")
             when (raw) {
                 "HW" -> "Heavyweight"
-                "WW" -> "Welterweight"
+                "LHW" -> "Light Heavyweight"
                 "MW" -> "Middleweight"
+                "WW" -> "Welterweight"
                 "LW" -> "Lightweight"
+                "FW" -> "Featherweight"
+                "BW" -> "Bantamweight"
+                "FLW" -> "Flyweight"
+                "SW" -> "Strawweight"
                 "OW" -> "Openweight"
                 "185" -> "-185 lbs"
                 "155" -> "-155 lbs"
+                "213" -> "213 lbs"
+                "163" -> "163 lbs"
+                "136" -> "136 lbs"
                 else -> raw
             }
-        } }.distinct()
+        }.distinct()
     }
 
     fun divisionMatchesWeightClass(division: Division, weightClassFilter: String): Boolean {
         if (weightClassFilter == "ALL") return true
         val lowerName = division.name.lowercase()
         return when (weightClassFilter) {
-            "Heavyweight" -> "heavyweight" in lowerName
-            "Welterweight" -> "welterweight" in lowerName
+            "Heavyweight" -> "heavyweight" in lowerName && "light heavyweight" !in lowerName
+            "Light Heavyweight" -> "light heavyweight" in lowerName
             "Middleweight" -> "middleweight" in lowerName
+            "Welterweight" -> "welterweight" in lowerName
             "Lightweight" -> "lightweight" in lowerName
+            "Featherweight" -> "featherweight" in lowerName
+            "Bantamweight" -> "bantamweight" in lowerName
+            "Flyweight" -> "flyweight" in lowerName
+            "Strawweight" -> "strawweight" in lowerName
             "Openweight" -> "openweight" in lowerName
             "-185 lbs" -> "185" in lowerName
             "-155 lbs" -> "155" in lowerName
+            "213 lbs" -> "213" in lowerName
+            "163 lbs" -> "163" in lowerName
+            "136 lbs" -> "136" in lowerName
             else -> weightClassFilter.lowercase() in lowerName
         }
     }

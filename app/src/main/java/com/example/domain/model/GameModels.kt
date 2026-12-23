@@ -34,22 +34,11 @@ data class FighterAttributes(
     val weightCutDifficulty: Int = 45 // 10=Easy, 95=Extreme cut hazard
 ) {
     fun overallFor(discipline: Discipline): Int = when (discipline) {
-        Discipline.MMA -> (
-            striking * 0.16 + grappling * 0.14 + wrestling * 0.12 + clinch * 0.08 +
-            power * 0.10 + speed * 0.10 + cardio * 0.10 + chin * 0.08 + heart * 0.06 + fightIq * 0.06
-        ).toInt()
-        Discipline.BOXING -> (
-            striking * 0.26 + clinch * 0.06 + power * 0.16 + speed * 0.15 +
-            cardio * 0.12 + chin * 0.10 + heart * 0.07 + fightIq * 0.08
-        ).toInt()
-        Discipline.KICKBOXING -> (
-            striking * 0.25 + clinch * 0.14 + power * 0.15 + speed * 0.14 +
-            cardio * 0.11 + chin * 0.08 + heart * 0.06 + fightIq * 0.07
-        ).toInt()
-        Discipline.GRAPPLING -> (
-            grappling * 0.34 + wrestling * 0.20 + clinch * 0.10 +
-            cardio * 0.14 + fightIq * 0.12 + heart * 0.06 + speed * 0.04
-        ).toInt()
+        Discipline.MMA -> (striking * 0.16 + grappling * 0.14 + wrestling * 0.12 + clinch * 0.08 + power * 0.10 + speed * 0.10 + cardio * 0.10 + chin * 0.08 + heart * 0.06 + fightIq * 0.06).toInt()
+        Discipline.BOXING -> (striking * 0.26 + clinch * 0.06 + power * 0.16 + speed * 0.15 + cardio * 0.12 + chin * 0.10 + heart * 0.07 + fightIq * 0.08).toInt()
+        Discipline.KICKBOXING -> (striking * 0.25 + clinch * 0.14 + power * 0.15 + speed * 0.14 + cardio * 0.11 + chin * 0.08 + heart * 0.06 + fightIq * 0.07).toInt()
+        Discipline.GRAPPLING -> (grappling * 0.34 + wrestling * 0.20 + clinch * 0.10 + cardio * 0.14 + fightIq * 0.12 + heart * 0.06 + speed * 0.04).toInt()
+        Discipline.WRESTLING -> (wrestling * 0.38 + clinch * 0.22 + cardio * 0.16 + speed * 0.10 + heart * 0.08 + fightIq * 0.06).toInt()
     }.coerceIn(48, 99)
 }
 
@@ -99,7 +88,8 @@ data class Fighter(
     val potentialCeiling: Int = 0,
     val consecutiveKoLosses: Int = 0,
     val peakStarPower: Int = 0,
-    val careerTitleDefenses: Int = 0
+    val careerTitleDefenses: Int = 0,
+    val gender: String = "Men"
 ) {
     val disciplineEnum: Discipline get() = Discipline.entries.firstOrNull { it.name == primaryDiscipline } ?: Discipline.MMA
     val secondaryDisciplineEnum: Discipline? get() = secondaryDiscipline?.let { code -> Discipline.entries.firstOrNull { it.name == code } }
@@ -137,7 +127,8 @@ data class Division(
     val championId: String?,
     val interimChampionId: String?,
     val titleDefenses: Int,
-    val contenderIds: List<String>
+    val contenderIds: List<String>,
+    val gender: String = "Men"
 ) {
     val disciplineEnum: Discipline get() = Discipline.entries.firstOrNull { it.name == discipline } ?: Discipline.MMA
 }
@@ -173,7 +164,8 @@ data class Bout(
     val roundMinutes: Int,
     val purseBonus: Long = 0L,
     val completed: Boolean = false,
-    val resultId: String? = null
+    val resultId: String? = null,
+    val gender: String = "Men"
 ) {
     val disciplineEnum: Discipline get() = Discipline.entries.firstOrNull { it.name == discipline } ?: Discipline.MMA
     val slotEnum: BoutSlot get() = BoutSlot.entries.firstOrNull { it.name == slot } ?: BoutSlot.MAIN_CARD
@@ -439,5 +431,6 @@ data class GameState(
     val finances: FinancesState,
     val crises: List<Crisis>,
     val history: HistoryState,
-    val feederLeague: FeederLeagueState = FeederLeagueState()
+    val feederLeague: FeederLeagueState = FeederLeagueState(),
+    val rankingLedger: RankingLedger = RankingLedger()
 )

@@ -34,7 +34,7 @@ internal fun EventCompleteSummary(
 ) {
     val fotnBout = bouts.maxByOrNull { it.excitementScore }
     val potnBout = bouts
-        .filter { it.method in listOf(FinishMethod.KO, FinishMethod.TKO, FinishMethod.SUBMISSION, FinishMethod.DOCTOR_STOP) }
+        .filter { it.method in listOf(FinishMethod.KO, FinishMethod.TKO, FinishMethod.SUBMISSION, FinishMethod.DOCTOR_STOP, FinishMethod.TECH_FALL, FinishMethod.PINFALL) }
         .maxByOrNull { it.excitementScore }
 
     LazyColumn(

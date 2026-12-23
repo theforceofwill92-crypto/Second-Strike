@@ -47,6 +47,12 @@ object FeederLeagueEngine {
             "Flying armbar tap in 1:22",
             "Back-take RNC after guard slice (2:05)",
             "D'Arce choke off front-headlock (1:47)"
+        ),
+        Discipline.WRESTLING to listOf(
+            "10-0 Tech Fall via gut-wrench clinic (1:54)",
+            "Blast double to instant Pinfall (1:18)",
+            "Ankle-pick chain into 12-2 Tech Fall",
+            "Mat return lift & cradle Fall (2:26)"
         )
     )
 
@@ -240,6 +246,7 @@ object FeederLeagueEngine {
                     Discipline.BOXING -> it in listOf(Archetype.PRESSURE_BOXER, Archetype.COUNTER_STRIKER, Archetype.KNOCKOUT_ARTIST)
                     Discipline.KICKBOXING -> it in listOf(Archetype.DUTCH_KICKBOXER, Archetype.KNOCKOUT_ARTIST, Archetype.COUNTER_STRIKER)
                     Discipline.GRAPPLING -> it in listOf(Archetype.BJJ_WIZARD, Archetype.LEG_LOCK_SPECIALIST, Archetype.DAGESTANI_WRESTLER)
+                    Discipline.WRESTLING -> it in listOf(Archetype.DAGESTANI_WRESTLER, Archetype.ALL_ROUNDER, Archetype.COUNTER_STRIKER)
                     Discipline.MMA -> true
                 }
             }.random(rng)

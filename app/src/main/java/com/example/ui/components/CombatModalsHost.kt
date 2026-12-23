@@ -9,15 +9,15 @@ import com.example.ui.screens.CrisisEventModal
 import com.example.ui.screens.CustomFighterLabDrawer
 import com.example.ui.screens.HofInductionModal
 import com.example.ui.screens.PressConferenceModal
-import com.example.ui.viewmodel.CombatUiState
-import com.example.ui.viewmodel.CombatViewModel
-import com.example.ui.viewmodel.DynastyTab
+import com.example.ui.viewmodel.*
 
 @Composable
 fun CombatModalsHost(
     state: GameState,
     uiState: CombatUiState,
-    viewModel: CombatViewModel
+    viewModel: CombatViewModel,
+    onExportJson: () -> Unit = {},
+    onImportJson: () -> Unit = {}
 ) {
     val activeHearing = uiState.pendingHearing
     if (uiState.showHearingModal && activeHearing != null) {
@@ -78,6 +78,26 @@ fun CombatModalsHost(
             preview = preview,
             onConfirmInduction = viewModel::confirmHofInduction,
             onDismiss = viewModel::dismissHofInductionModal
+        )
+    }
+
+    if (uiState.showSandboxDrawer) {
+        CommissionerSandboxDrawer(
+            state = state,
+            onDismiss = viewModel::closeSandboxDrawer,
+            onTriggerCrisis = viewModel::sandboxTriggerCrisis,
+            onTriggerWeighInMiss = viewModel::sandboxTriggerWeighInMiss,
+            onTriggerMainEventInjury = viewModel::sandboxTriggerMainEventInjury,
+            onTriggerPedHearing = viewModel::sandboxTriggerPedHearing,
+            onOpenPressConference = viewModel::sandboxForcePressConference,
+            onOpenAwardsGala = viewModel::sandboxOpenAwardsGala,
+            onOpenHofInduction = viewModel::sandboxOpenHofInduction,
+            onInjectBudget = viewModel::sandboxInjectBudget,
+            onClearMedicals = viewModel::sandboxClearMedicals,
+            onMaxMorale = viewModel::sandboxMaxMorale,
+            onAdvance30Days = viewModel::sandboxAdvance30Days,
+            onExportJson = onExportJson,
+            onImportJson = onImportJson
         )
     }
 }

@@ -32,6 +32,8 @@ import com.example.ui.screens.*
 import com.example.ui.theme.*
 import com.example.ui.viewmodel.CombatViewModel
 import com.example.ui.viewmodel.DynastyTab
+import com.example.ui.viewmodel.applyVenueBooking
+import com.example.ui.viewmodel.transitionWrestlerToMma
 import kotlinx.coroutines.launch
 
 @Composable
@@ -202,7 +204,8 @@ fun CombatDynastyApp(viewModel: CombatViewModel) {
                     onFinalizeContract = viewModel::finalizeNegotiatedContract,
                     onNegotiationWalkAway = viewModel::recordNegotiationWalkAway,
                     onReleaseFighter = viewModel::releaseFighter,
-                    onOrderDrugTest = viewModel::orderRandomDrugTest
+                    onOrderDrugTest = viewModel::orderRandomDrugTest,
+                    onTransitionToMma = viewModel::transitionWrestlerToMma
                 )
                 DynastyTab.MATCHMAKING -> EventsScreen(
                     state = state,
@@ -221,6 +224,7 @@ fun CombatDynastyApp(viewModel: CombatViewModel) {
                         viewModel.selectTab(DynastyTab.ROSTER)
                     },
                     onOpenCoPromoSummit = viewModel::openCoPromoSummit,
+                    onApplyVenueBooking = viewModel::applyVenueBooking,
                     prefillGrudgePair = uiState.prefillGrudgeMatchPair,
                     onConsumePrefillPair = viewModel::clearPrefillGrudgeMatch
                 )
@@ -268,10 +272,31 @@ fun CombatDynastyApp(viewModel: CombatViewModel) {
                     onResetDynasty = viewModel::resetDynasty
                 )
             }
+            // Subtle floating wrench icon in bottom-right for Commissioner Sandbox / Debug Drawer
+            SmallFloatingActionButton(
+                onClick = viewModel::openSandboxDrawer,
+                containerColor = Slate900.copy(alpha = 0.88f),
+                contentColor = Amber400,
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(end = 14.dp, bottom = 14.dp)
+                    .size(48.dp)
+                    .border(1.dp, Amber400.copy(alpha = 0.5f), RoundedCornerShape(14.dp))
+                    .testTag("sandbox_wrench_fab")
+            ) {
+                Icon(Icons.Filled.Build, contentDescription = "Open Commissioner Sandbox", modifier = Modifier.size(20.dp))
+            }
         }
     }
 
-    CombatModalsHost(state = state, uiState = uiState, viewModel = viewModel)
+    CombatModalsHost(
+        state = state,
+        uiState = uiState,
+        viewModel = viewModel,
+        onExportJson = { exportLauncher.launch("combat_dynasty_wk${state.promotion.week}.json") },
+        onImportJson = { importLauncher.launch(arrayOf("application/json", "text/plain")) }
+    )
 }
 
 @Composable

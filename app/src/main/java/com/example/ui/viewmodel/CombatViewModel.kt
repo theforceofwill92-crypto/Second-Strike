@@ -25,7 +25,9 @@ class CombatViewModel(application: Application) : AndroidViewModel(application) 
 
     init {
         viewModelScope.launch {
-            val loaded = MediaHubEngine.ensureSeededFeed(FeederLeagueEngine.ensureInitialized(repository.loadOrCreate()))
+            val loaded = AutomatedRankingEngine.ensureInitialized(
+                MediaHubEngine.ensureSeededFeed(FeederLeagueEngine.ensureInitialized(repository.loadOrCreate()))
+            )
             _uiState.update {
                 it.copy(
                     isLoading = false,
@@ -61,6 +63,10 @@ class CombatViewModel(application: Application) : AndroidViewModel(application) 
     fun closeFighterLabDrawer() = _uiState.update { it.copy(showFighterLabDrawer = false) }
     fun openCoPromoSummit() = _uiState.update { it.copy(showCoPromoSummit = true) }
     fun closeCoPromoSummit() = _uiState.update { it.copy(showCoPromoSummit = false) }
+    fun openSandboxDrawer() = _uiState.update { it.copy(showSandboxDrawer = true) }
+    fun closeSandboxDrawer() = _uiState.update { it.copy(showSandboxDrawer = false) }
+    internal fun commitExternal(newState: GameState, msg: String? = null) = commit(newState, msg)
+    internal fun updateUi(transform: (CombatUiState) -> CombatUiState) = _uiState.update(transform)
 
     private inline fun applyPair(block: (GameState) -> Pair<GameState, String>) {
         val current = _uiState.value.gameState ?: return

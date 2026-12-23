@@ -33,35 +33,43 @@ fun RosterScreen(
     onFinalizeContract: (fighterId: String, isFreeAgent: Boolean, offer: NegotiationOffer) -> Unit,
     onNegotiationWalkAway: (fighterId: String) -> Unit,
     onReleaseFighter: (String) -> Unit,
-    onOrderDrugTest: (String) -> Unit
+    onOrderDrugTest: (String) -> Unit,
+    onTransitionToMma: (String) -> Unit = {}
 ) {
+    var genderFilter by remember { mutableStateOf("ALL") } // "ALL", "Men", "Women"
     var discFilter by remember { mutableStateOf("ALL") }
     var weightFilter by remember { mutableStateOf("ALL") }
     var negotiatingFighterId by remember { mutableStateOf<String?>(null) }
 
-    val availableWeightClasses = remember(state.divisions, discFilter) {
-        RankingsEngine.getWeightClassesFor(state.divisions, discFilter)
+    val availableWeightClasses = remember(state.divisions, discFilter, genderFilter) {
+        RankingsEngine.getWeightClassesFor(state.divisions, discFilter, genderFilter)
     }
 
-    LaunchedEffect(discFilter) {
+    LaunchedEffect(discFilter, genderFilter) {
         if (weightFilter != "ALL" && weightFilter !in availableWeightClasses) {
             weightFilter = "ALL"
         }
     }
 
-    val divisionViews = remember(state.divisions, state.roster, discFilter, weightFilter) {
+    val divisionViews = remember(state.divisions, state.roster, genderFilter, discFilter, weightFilter) {
         state.divisions
-            .filter { (discFilter == "ALL" || it.discipline == discFilter) && RankingsEngine.divisionMatchesWeightClass(it, weightFilter) }
+            .filter {
+                (genderFilter == "ALL" || it.gender.equals(genderFilter, ignoreCase = true)) &&
+                    (discFilter == "ALL" || it.discipline == discFilter) &&
+                    RankingsEngine.divisionMatchesWeightClass(it, weightFilter)
+            }
             .map { RankingsEngine.getDivisionRankings(it, state.roster) }
     }
 
-    val p4pRankings = remember(state.roster, state.divisions) {
-        RankingsEngine.computeP4PRankings(state.roster, state.divisions, limit = 15)
+    val p4pRankings = remember(state.roster, state.divisions, genderFilter) {
+        val pool = if (genderFilter == "ALL") state.roster else state.roster.filter { it.gender.equals(genderFilter, ignoreCase = true) }
+        RankingsEngine.computeP4PRankings(pool, state.divisions, limit = 15)
     }
 
-    val signedFighters = remember(state.roster, discFilter, weightFilter) {
+    val signedFighters = remember(state.roster, genderFilter, discFilter, weightFilter) {
         state.roster.filter {
             it.statusEnum != FighterStatus.FREE_AGENT &&
+                (genderFilter == "ALL" || it.gender.equals(genderFilter, ignoreCase = true)) &&
                 (discFilter == "ALL" || it.primaryDiscipline == discFilter) &&
                 (weightFilter == "ALL" || it.weightClass.equals(weightFilter, ignoreCase = true) ||
                     (weightFilter == "-185 lbs" && it.divisionId == "div_bjj_mw") ||
@@ -69,9 +77,11 @@ fun RosterScreen(
         }.sortedWith(compareByDescending<Fighter> { it.isChampion }.thenByDescending { it.overall })
     }
 
-    val freeAgents = remember(state.roster, discFilter) {
+    val freeAgents = remember(state.roster, genderFilter, discFilter) {
         state.roster.filter {
-            it.statusEnum == FighterStatus.FREE_AGENT && (discFilter == "ALL" || it.primaryDiscipline == discFilter)
+            it.statusEnum == FighterStatus.FREE_AGENT &&
+                (genderFilter == "ALL" || it.gender.equals(genderFilter, ignoreCase = true)) &&
+                (discFilter == "ALL" || it.primaryDiscipline == discFilter)
         }
     }
 
@@ -107,6 +117,29 @@ fun RosterScreen(
             }
         }
 
+        // Men / Women Toggle Pill + Weight Class Dropdown
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                GenderTogglePill(
+                    selectedGender = genderFilter,
+                    includeAll = true,
+                    onSelect = { genderFilter = it }
+                )
+                if (selectedSection == 0 || selectedSection == 2) {
+                    Spacer(Modifier.width(8.dp))
+                    WeightClassDropdown(
+                        selectedWeight = weightFilter,
+                        weightClasses = availableWeightClasses,
+                        onSelect = { weightFilter = it }
+                    )
+                }
+            }
+        }
+
         // Discipline Filter Row (hidden only on global P4P view)
         if (selectedSection != 1) {
             item {
@@ -121,26 +154,13 @@ fun RosterScreen(
             }
         }
 
-        // Weight Class Filter Row for Divisions and Roster
-        if (selectedSection == 0 || selectedSection == 2) {
-            item {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    item {
-                        BroadcastFilterChip("ALL WEIGHTS", weightFilter == "ALL", Slate200) { weightFilter = "ALL" }
-                    }
-                    items(availableWeightClasses) { wc ->
-                        BroadcastFilterChip(wc, weightFilter == wc, Sky400) { weightFilter = wc }
-                    }
-                }
-            }
-        }
-
         when (selectedSection) {
             0 -> {
                 items(divisionViews, key = { it.division.id }) { view ->
                     DivisionRankingsCard(
                         view = view,
                         contracts = state.contracts,
+                        rankingLedger = state.rankingLedger,
                         onInspectFighter = { onInspectFighter(it) }
                     )
                 }
@@ -161,6 +181,7 @@ fun RosterScreen(
                     P4PRankingsCard(
                         entry = entry,
                         divisions = state.divisions,
+                        rankingLedger = state.rankingLedger,
                         onInspectFighter = { onInspectFighter(it) }
                     )
                 }
@@ -201,7 +222,8 @@ fun RosterScreen(
             onDismiss = { onInspectFighter(null) },
             onOpenNegotiation = { negotiatingFighterId = inspected.id },
             onRelease = { onReleaseFighter(inspected.id) },
-            onDrugTest = { onOrderDrugTest(inspected.id) }
+            onDrugTest = { onOrderDrugTest(inspected.id) },
+            onTransitionToMma = { onTransitionToMma(inspected.id) }
         )
     }
 
@@ -269,6 +291,9 @@ private fun FighterRowCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     DisciplineBadge(fighter.disciplineEnum)
+                    if (fighter.gender.equals("Women", ignoreCase = true)) {
+                        StatusBadge("W", Violet400, Violet950)
+                    }
                     fighter.secondaryDisciplineEnum?.let {
                         StatusBadge("+${it.shortCode}", Slate200, Slate800)
                     }

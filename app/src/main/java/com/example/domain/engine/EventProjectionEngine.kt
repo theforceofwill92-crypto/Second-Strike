@@ -177,13 +177,15 @@ object EventProjectionEngine {
         }
         val ticketGate = (attendance * baseTicket * ticketMultiplier).toLong()
 
+        val rivalClashMult = if (VenueBookingEngine.hasRivalPpvConflict(state.promotion.week, event.week)) 0.75 else 1.0
         val rawPpv = (
             state.promotion.fanBase * 0.042 *
                 broadcastTier.ppvMultiplier *
                 eventType.ppvMultiplier *
                 (projectedHype / 76.0) *
                 state.media.hypeMultiplier *
-                event.coPromoBuyrateMultiplier
+                event.coPromoBuyrateMultiplier *
+                rivalClashMult
             ).toLong()
         val ppvBuys = if (event.bouts.isEmpty()) 0L else max(8_000L, rawPpv)
         val ppvShareRatio = event.ppvSplitPct.coerceIn(50, 100) / 100.0

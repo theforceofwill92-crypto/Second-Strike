@@ -31,7 +31,7 @@ internal object DynastyEventEngine {
 
         val fotnBout = session.simulatedBouts.maxByOrNull { it.excitementScore }
         val potnBout = session.simulatedBouts
-            .filter { it.method in listOf(FinishMethod.KO, FinishMethod.TKO, FinishMethod.SUBMISSION, FinishMethod.DOCTOR_STOP) }
+            .filter { it.method in listOf(FinishMethod.KO, FinishMethod.TKO, FinishMethod.SUBMISSION, FinishMethod.DOCTOR_STOP, FinishMethod.TECH_FALL, FinishMethod.PINFALL) }
             .maxByOrNull { it.excitementScore }
         val bonusTotal = (if (fotnBout != null) 100_000L else 0L) + (if (potnBout != null) 50_000L else 0L)
 
@@ -240,7 +240,7 @@ internal object DynastyEventEngine {
             ),
             savedAtMillis = System.currentTimeMillis()
         )
-        return updatedState to summary
+        return AutomatedRankingEngine.recalculateAfterEvent(updatedState, newResults) to summary
     }
 
     private fun applyContractPayout(
@@ -349,7 +349,8 @@ internal object DynastyEventEngine {
             slot = slot.name,
             isTitleFight = isTitleFight,
             rounds = rounds,
-            roundMinutes = mins
+            roundMinutes = mins,
+            gender = red.gender
         )
         val isRivalry = red.isRivalWith(blue.id) || blue.isRivalWith(red.id)
         val hypeGain = (((red.drawPower + blue.drawPower) / 22.0) + (if (isTitleFight) 7 else 3) + (if (isRivalry) 14 else 0)).toInt()
@@ -385,6 +386,7 @@ internal object DynastyEventEngine {
                 Discipline.MMA -> 16_000
                 Discipline.KICKBOXING -> 12_500
                 Discipline.GRAPPLING -> 7_500
+                Discipline.WRESTLING -> 14_000
             },
             broadcastTier = state.promotion.broadcastTier,
             hype = 55,
@@ -401,7 +403,7 @@ internal object DynastyEventEngine {
         win -> rec.copy(
             wins = rec.wins + 1,
             koWins = rec.koWins + if (method in listOf(FinishMethod.KO, FinishMethod.TKO)) 1 else 0,
-            subWins = rec.subWins + if (method == FinishMethod.SUBMISSION) 1 else 0,
+            subWins = rec.subWins + if (method in listOf(FinishMethod.SUBMISSION, FinishMethod.TECH_FALL, FinishMethod.PINFALL)) 1 else 0,
             decWins = rec.decWins + if (method in listOf(FinishMethod.UNANIMOUS_DEC, FinishMethod.SPLIT_DEC, FinishMethod.MAJORITY_DEC, FinishMethod.OVERTIME_WIN)) 1 else 0
         )
         else -> rec.copy(losses = rec.losses + 1)
@@ -415,6 +417,7 @@ internal object DynastyEventEngine {
                 Discipline.BOXING -> "Crown Boxing $number"
                 Discipline.KICKBOXING -> "Eight Limbs $number"
                 Discipline.GRAPPLING -> "Sub Dynasty $number"
+                Discipline.WRESTLING -> "Mat Dynasty $number"
             },
             subtitle = "${discipline.arenaType} • ${discipline.gloveSpec}",
             discipline = discipline.name,
@@ -424,12 +427,14 @@ internal object DynastyEventEngine {
                 Discipline.BOXING -> "Wembley Hall"
                 Discipline.KICKBOXING -> "Bangkok Stadium"
                 Discipline.GRAPPLING -> "Miami Fight Lab"
+                Discipline.WRESTLING -> "Carver Arena"
             },
             city = when (discipline) {
                 Discipline.MMA -> "Las Vegas, NV"
                 Discipline.BOXING -> "London, UK"
                 Discipline.KICKBOXING -> "Bangkok, TH"
                 Discipline.GRAPPLING -> "Miami, FL"
+                Discipline.WRESTLING -> "Iowa City, IA"
             },
             arenaCapacity = if (discipline == Discipline.GRAPPLING) 8_000 else 16_500,
             broadcastTier = broadcastTier,
