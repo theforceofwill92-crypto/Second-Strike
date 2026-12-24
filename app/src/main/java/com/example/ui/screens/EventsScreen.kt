@@ -292,6 +292,25 @@ fun EventsScreen(
                     }
                 }
             }
+        } else {
+            item {
+                EmptyBroadcastState(
+                    icon = Icons.Filled.CalendarMonth,
+                    title = "No Upcoming Events Scheduled",
+                    message = "Create a new broadcast Fight Night, PPV supercard, or Co-Promotion summit to start booking divisions."
+                )
+                Spacer(Modifier.height(10.dp))
+                Button(
+                    onClick = { showCreateSheet = true },
+                    colors = ButtonDefaults.buttonColors(containerColor = Emerald500, contentColor = Slate950),
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.fillMaxWidth().height(48.dp).testTag("empty_create_event_button")
+                ) {
+                    Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("CREATE NEW EVENT", fontWeight = FontWeight.Bold)
+                }
+            }
         }
 
         item { Spacer(Modifier.height(16.dp)) }

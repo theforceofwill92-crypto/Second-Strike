@@ -220,7 +220,8 @@ object AwardsAndHofEngine {
             promotion = state.promotion.copy(reputation = (state.promotion.reputation + 5).coerceIn(10, 100)),
             history = state.history.copy(
                 hallOfFame = listOf(entry) + state.history.hallOfFame,
-                milestones = (listOf("WK ${state.promotion.week}: ${fighter.name} enshrined in Hall of Fame!") + state.history.milestones).take(30)
+                hofInductionQueue = state.history.hofInductionQueue.filterNot { it == fighterId },
+                milestones = (listOf("WK ${state.promotion.week}: ${fighter.name} enshrined in Hall of Fame!") + state.history.milestones).take(35)
             ),
             media = state.media.copy(headlines = (listOf(headline) + state.media.headlines).take(35)),
             savedAtMillis = System.currentTimeMillis()

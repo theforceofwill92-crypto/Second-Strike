@@ -34,6 +34,8 @@ internal fun DivisionRankingsCard(
     view: DivisionRankingView,
     contracts: List<Contract>,
     rankingLedger: RankingLedger = RankingLedger(),
+    scheduledBoutsCount: Int = -1,
+    onBookMatch: () -> Unit = {},
     onInspectFighter: (String) -> Unit
 ) {
     val div = view.division
@@ -150,6 +152,34 @@ internal fun DivisionRankingsCard(
                 style = MaterialTheme.typography.labelSmall,
                 color = Slate500
             )
+        }
+        if (scheduledBoutsCount == 0) {
+            Spacer(Modifier.height(8.dp))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(Slate950.copy(alpha = 0.75f))
+                    .border(1.dp, Amber400.copy(alpha = 0.35f), RoundedCornerShape(10.dp))
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.weight(1f)) {
+                    Icon(Icons.Filled.EventBusy, contentDescription = null, tint = Amber400, modifier = Modifier.size(16.dp))
+                    Text(
+                        "No bouts scheduled for ${div.shortName} yet",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Slate200
+                    )
+                }
+                TextButton(
+                    onClick = onBookMatch,
+                    modifier = Modifier.heightIn(min = 48.dp).testTag("empty_div_book_${div.id}")
+                ) {
+                    Text("BOOK", color = Emerald400, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                }
+            }
         }
     }
 }

@@ -156,7 +156,8 @@ object EventProjectionEngine {
                 (cardChemistry * 0.50) +
                 (event.marketingSpend / 35_000.0).coerceAtMost(8.0) +
                 depthBonus +
-                mixedBonus
+                mixedBonus +
+                PerformanceInstituteEngine.hypeBonus(state.performanceInstitute)
             ).roundToInt().coerceIn(25, 100)
 
         val chemGrade = when {
@@ -185,7 +186,8 @@ object EventProjectionEngine {
                 (projectedHype / 76.0) *
                 state.media.hypeMultiplier *
                 event.coPromoBuyrateMultiplier *
-                rivalClashMult
+                rivalClashMult *
+                PerformanceInstituteEngine.ppvBuyrateMultiplier(state.performanceInstitute)
             ).toLong()
         val ppvBuys = if (event.bouts.isEmpty()) 0L else max(8_000L, rawPpv)
         val ppvShareRatio = event.ppvSplitPct.coerceIn(50, 100) / 100.0

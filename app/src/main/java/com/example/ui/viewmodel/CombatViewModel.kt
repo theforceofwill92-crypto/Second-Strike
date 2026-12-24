@@ -16,7 +16,7 @@ import kotlinx.coroutines.launch
 
 class CombatViewModel(application: Application) : AndroidViewModel(application) {
 
-    private val repository = GameRepository(application)
+    internal val repository = GameRepository(application)
     private val _uiState = MutableStateFlow(CombatUiState())
     val uiState: StateFlow<CombatUiState> = _uiState.asStateFlow()
 
@@ -28,10 +28,14 @@ class CombatViewModel(application: Application) : AndroidViewModel(application) 
             val loaded = AutomatedRankingEngine.ensureInitialized(
                 MediaHubEngine.ensureSeededFeed(FeederLeagueEngine.ensureInitialized(repository.loadOrCreate()))
             )
+            val slots = repository.listSaveSlots()
+            val activeId = repository.getActiveSlotId()
             _uiState.update {
                 it.copy(
                     isLoading = false,
                     gameState = loaded,
+                    saveSlots = slots,
+                    activeSlotId = activeId,
                     selectedEventId = loaded.events.firstOrNull { ev -> !ev.completed }?.id
                 )
             }
@@ -49,6 +53,8 @@ class CombatViewModel(application: Application) : AndroidViewModel(application) 
         }
         viewModelScope.launch {
             repository.save(newState)
+            val slots = repository.listSaveSlots()
+            _uiState.update { it.copy(saveSlots = slots, activeSlotId = repository.getActiveSlotId()) }
         }
     }
 
@@ -83,7 +89,7 @@ class CombatViewModel(application: Application) : AndroidViewModel(application) 
         val current = _uiState.value.gameState ?: return
         val (updated, msg) = DynastyEngine.advanceWeek(current)
         val newCrisis = updated.crises.firstOrNull { c -> !c.resolved && current.crises.none { it.id == c.id } }
-        val rngHit = _uiState.value.pendingHearing == null && kotlin.random.Random.nextDouble() < updated.commission.testingEnum.catchChance * 0.7
+        val rngHit = _uiState.value.pendingHearing == null && kotlin.random.Random.nextDouble() < updated.commission.testingEnum.catchChance * 0.7 * com.example.domain.engine.PerformanceInstituteEngine.drugCancellationMultiplier(updated.performanceInstitute)
         if (rngHit) {
             val (tested, hearing, testMsg) = CommissionRegulatoryEngine.runOutOfCompetitionPanel(updated)
             if (hearing != null) {
@@ -91,19 +97,17 @@ class CombatViewModel(application: Application) : AndroidViewModel(application) 
                 commit(tested, testMsg); return
             }
         }
+        val newLifecycle = updated.history.annualLifecycleReports.firstOrNull()?.takeIf { r -> current.history.annualLifecycleReports.none { it.year == r.year } }
         val newCeremony = updated.history.annualAwards.firstOrNull()?.takeIf { c -> current.history.annualAwards.none { it.year == c.year } }
         val newRetiredLegend = updated.roster.firstOrNull { f ->
-            f.statusEnum == FighterStatus.RETIRED &&
-                current.roster.any { old -> old.id == f.id && old.statusEnum != FighterStatus.RETIRED } &&
-                updated.history.hallOfFame.none { it.fighterId == f.id } &&
-                AwardsAndHofEngine.isHofEligibleLegend(updated, f)
+            f.statusEnum == FighterStatus.RETIRED && current.roster.any { old -> old.id == f.id && old.statusEnum != FighterStatus.RETIRED } &&
+                updated.history.hallOfFame.none { it.fighterId == f.id } && AwardsAndHofEngine.isHofEligibleLegend(updated, f)
         }
-        if (newCeremony != null) {
-            _uiState.update { it.copy(showAwardsGalaModal = newCeremony) }
-        } else if (newRetiredLegend != null && _uiState.value.activeHofInductionPreview == null) {
-            _uiState.update { it.copy(activeHofInductionPreview = AwardsAndHofEngine.buildHofPreview(updated, newRetiredLegend)) }
-        } else if (newCrisis != null && newCrisis.dialogue.isNotEmpty() && _uiState.value.activeCrisisModal == null) {
-            _uiState.update { it.copy(activeCrisisModal = newCrisis, crisisOutcome = null) }
+        when {
+            newLifecycle != null -> _uiState.update { it.copy(activeLifecycleReport = newLifecycle) }
+            newCeremony != null -> _uiState.update { it.copy(showAwardsGalaModal = newCeremony) }
+            newRetiredLegend != null && _uiState.value.activeHofInductionPreview == null -> _uiState.update { it.copy(activeHofInductionPreview = AwardsAndHofEngine.buildHofPreview(updated, newRetiredLegend)) }
+            newCrisis != null && newCrisis.dialogue.isNotEmpty() && _uiState.value.activeCrisisModal == null -> _uiState.update { it.copy(activeCrisisModal = newCrisis, crisisOutcome = null) }
         }
         commit(updated, msg)
     }
@@ -357,10 +361,14 @@ class CombatViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun completeLiveEvent() {
-        val state = _uiState.value.gameState ?: return
         val session = _uiState.value.liveSession ?: return
         if (session.finishedEvent) return
         autoPlayJob?.cancel()
+        if (session.isExhibition) {
+            _uiState.update { it.copy(liveSession = null, toastMessage = "Exhibition bout finished — zero career stats affected.") }
+            return
+        }
+        val state = _uiState.value.gameState ?: return
         val (baseUpdated, summary) = DynastyEngine.applyFightNightResults(state, session)
         val eventPosts = MediaHubEngine.generatePostsForEvent(baseUpdated, session)
         var updatedState = baseUpdated.copy(
@@ -386,6 +394,11 @@ class CombatViewModel(application: Application) : AndroidViewModel(application) 
 
     fun closeLiveFightNight() {
         autoPlayJob?.cancel()
+        val wasExhibition = _uiState.value.liveSession?.isExhibition == true
+        if (wasExhibition) {
+            _uiState.update { it.copy(liveSession = null) }
+            return
+        }
         val nextPresser = pendingPressConference
         pendingPressConference = null
         _uiState.update {
@@ -399,45 +412,22 @@ class CombatViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     // JSON EXPORT / IMPORT / RESET
-    suspend fun getExportJsonString(): String? {
-        val state = _uiState.value.gameState ?: return null
-        return repository.exportJson(state)
-    }
-
+    suspend fun getExportJsonString(): String? = _uiState.value.gameState?.let { repository.exportJson(it) }
     fun importJsonString(rawJson: String) {
         viewModelScope.launch {
             repository.importJson(rawJson)
-                .onSuccess { imported ->
-                    _uiState.update {
-                        it.copy(
-                            gameState = imported,
-                            selectedEventId = imported.events.firstOrNull { e -> !e.completed }?.id,
-                            toastMessage = "Imported ${imported.promotion.name} (Week ${imported.promotion.week})"
-                        )
-                    }
+                .onSuccess { imp ->
+                    _uiState.update { it.copy(gameState = imp, selectedEventId = imp.events.firstOrNull { e -> !e.completed }?.id, toastMessage = "Imported ${imp.promotion.name} (Week ${imp.promotion.week})") }
                 }
-                .onFailure { err ->
-                    showToast("Import failed: ${err.message ?: "Invalid JSON"}")
-                }
+                .onFailure { err -> showToast("Import failed: ${err.message ?: "Invalid JSON"}") }
         }
     }
-
     fun resetDynasty() {
         viewModelScope.launch {
             val fresh = repository.resetDynasty()
-            _uiState.update {
-                it.copy(
-                    gameState = fresh,
-                    liveSession = null,
-                    selectedEventId = fresh.events.firstOrNull { e -> !e.completed }?.id,
-                    toastMessage = "Started a fresh Combat Dynasty campaign."
-                )
-            }
+            val slots = repository.listSaveSlots()
+            _uiState.update { it.copy(gameState = fresh, saveSlots = slots, liveSession = null, selectedEventId = fresh.events.firstOrNull { e -> !e.completed }?.id, toastMessage = "Started a fresh Combat Dynasty campaign.") }
         }
     }
-
-    override fun onCleared() {
-        super.onCleared()
-        autoPlayJob?.cancel()
-    }
+    override fun onCleared() { super.onCleared(); autoPlayJob?.cancel() }
 }

@@ -109,7 +109,8 @@ data class LiveFightNightSession(
     val currentRoundIndex: Int = -1, // -1 = Walkouts / Tale of the Tape
     val autoPlaying: Boolean = false,
     val finishedEvent: Boolean = false,
-    val summary: FightNightSummary? = null
+    val summary: FightNightSummary? = null,
+    val isExhibition: Boolean = false
 ) {
     val activeSimBout: SimulatedBout? get() = simulatedBouts.getOrNull(currentBoutIndex)
     val isBoutFinished: Boolean

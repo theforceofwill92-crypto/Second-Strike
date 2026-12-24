@@ -6,6 +6,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.PersonSearch
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -34,7 +35,9 @@ fun RosterScreen(
     onNegotiationWalkAway: (fighterId: String) -> Unit,
     onReleaseFighter: (String) -> Unit,
     onOrderDrugTest: (String) -> Unit,
-    onTransitionToMma: (String) -> Unit = {}
+    onTransitionToMma: (String) -> Unit = {},
+    onScoutFreeAgents: (String, String) -> Unit = { _, _ -> },
+    onOpenMatchmaking: () -> Unit = {}
 ) {
     var genderFilter by remember { mutableStateOf("ALL") } // "ALL", "Men", "Women"
     var discFilter by remember { mutableStateOf("ALL") }
@@ -51,6 +54,12 @@ fun RosterScreen(
         }
     }
 
+    val scheduledByDiv = remember(state.events) {
+        state.events.filter { !it.completed }
+            .flatMap { it.bouts }
+            .groupingBy { it.divisionId }
+            .eachCount()
+    }
     val divisionViews = remember(state.divisions, state.roster, genderFilter, discFilter, weightFilter) {
         state.divisions
             .filter {
@@ -156,13 +165,25 @@ fun RosterScreen(
 
         when (selectedSection) {
             0 -> {
-                items(divisionViews, key = { it.division.id }) { view ->
-                    DivisionRankingsCard(
-                        view = view,
-                        contracts = state.contracts,
-                        rankingLedger = state.rankingLedger,
-                        onInspectFighter = { onInspectFighter(it) }
-                    )
+                if (divisionViews.isEmpty()) {
+                    item {
+                        EmptyBroadcastState(
+                            icon = Icons.Filled.Info,
+                            title = "No Divisions Match Filters",
+                            message = "Adjust the Men/Women, discipline, or weight class filters to inspect rankings."
+                        )
+                    }
+                } else {
+                    items(divisionViews, key = { it.division.id }) { view ->
+                        DivisionRankingsCard(
+                            view = view,
+                            contracts = state.contracts,
+                            rankingLedger = state.rankingLedger,
+                            scheduledBoutsCount = scheduledByDiv[view.division.id] ?: 0,
+                            onBookMatch = onOpenMatchmaking,
+                            onInspectFighter = { onInspectFighter(it) }
+                        )
+                    }
                 }
             }
             1 -> {
@@ -198,12 +219,24 @@ fun RosterScreen(
                         EmptyBroadcastState(
                             icon = Icons.Filled.PersonSearch,
                             title = "Market Quiet",
-                            message = "All free agents in this discipline are currently signed."
+                            message = "No unsigned free agents match these filters. Send scouts out to discover fresh fighters across all disciplines, genders & weight classes."
                         )
                     }
                 } else {
                     items(freeAgents, key = { it.id }) { fighter ->
                         FighterRowCard(fighter, null) { onInspectFighter(fighter.id) }
+                    }
+                }
+                item {
+                    Button(
+                        onClick = { onScoutFreeAgents(discFilter, genderFilter) },
+                        colors = ButtonDefaults.buttonColors(containerColor = Sky500, contentColor = Slate950),
+                        shape = androidx.compose.foundation.shape.RoundedCornerShape(10.dp),
+                        modifier = Modifier.fillMaxWidth().height(48.dp).testTag("scout_free_agents_button")
+                    ) {
+                        Icon(Icons.Filled.PersonSearch, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("SCOUT 3 MORE FREE AGENTS (\$25K)", fontWeight = FontWeight.Bold)
                     }
                 }
             }

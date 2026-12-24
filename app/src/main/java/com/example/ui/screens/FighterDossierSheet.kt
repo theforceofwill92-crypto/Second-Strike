@@ -79,6 +79,13 @@ internal fun FighterDossierSheet(
                         style = MaterialTheme.typography.bodyMedium,
                         color = Slate400
                     )
+                    if (fighter.gymAffiliation.isNotBlank()) {
+                        Text(
+                            "Gym: ${fighter.gymAffiliation}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Emerald400
+                        )
+                    }
                     Spacer(Modifier.height(5.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         DisciplineBadge(fighter.disciplineEnum)
@@ -107,7 +114,8 @@ internal fun FighterDossierSheet(
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 KpiTile("Record", fighter.record.display, Slate50, modifier = Modifier.weight(1f))
                 KpiTile("KO/SUB/DEC", "${fighter.record.koWins}/${fighter.record.subWins}/${fighter.record.decWins}", Amber400, modifier = Modifier.weight(1.25f))
-                KpiTile("OVR / POT", "${fighter.overall}/${fighter.effectivePotential}", Emerald400, modifier = Modifier.weight(1f))
+                val hidePot = fighter.id.startsWith("ng_") && fighter.statusEnum == FighterStatus.FREE_AGENT
+                KpiTile("OVR / POT", "${fighter.overall}/${if (hidePot) "???" else fighter.effectivePotential}", Emerald400, modifier = Modifier.weight(1f))
                 KpiTile("Finish %", "$finishPct%", Sky400, modifier = Modifier.weight(0.85f))
             }
 

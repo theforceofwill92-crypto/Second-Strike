@@ -12,6 +12,7 @@ data class FeederProspect(
     val discipline: String,
     val weightClass: String,
     val divisionId: String,
+    val gender: String = "Men",
     val archetype: String,
     val scoutingGrade: String, // "A+" .. "C"
     val hiddenPotentialCeiling: Int, // 74..98

@@ -28,6 +28,9 @@ interface SaveSlotDao {
     @Query("SELECT * FROM dynasty_saves WHERE slotId = :slotId LIMIT 1")
     suspend fun getSaveOnce(slotId: String = "autosave"): SaveSlotEntity?
 
+    @Query("SELECT * FROM dynasty_saves ORDER BY slotId ASC")
+    suspend fun getAllSavesOnce(): List<SaveSlotEntity>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertSave(entity: SaveSlotEntity)
 

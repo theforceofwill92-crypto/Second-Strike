@@ -1,9 +1,12 @@
 package com.example.ui.viewmodel
 
+import com.example.data.persistence.SaveSlotSummary
 import com.example.domain.engine.CrisisOutcomeSummary
+import com.example.domain.engine.FastForwardPauseSummary
 import com.example.domain.engine.FightWeekSession
 import com.example.domain.engine.PendingDrugHearing
 import com.example.domain.model.AnnualAwardsCeremony
+import com.example.domain.model.AnnualLifecycleReport
 import com.example.domain.model.Crisis
 import com.example.domain.model.GameState
 import com.example.domain.model.HofInductionPreview
@@ -14,6 +17,9 @@ enum class DynastyTab(val label: String) {
     DASHBOARD("Dashboard"),
     ROSTER("Roster & Rankings"),
     MATCHMAKING("Matchmaking"),
+    TOURNAMENTS("Grand Prix"),
+    SANDLOT("Sandlot"),
+    INSTITUTE("Facilities"),
     MEDIA("Media Hub"),
     FEEDER("Feeder Series"),
     COMMISSION("Commission Desk"),
@@ -40,6 +46,10 @@ data class CombatUiState(
     val showCoPromoSummit: Boolean = false,
     val showAwardsGalaModal: AnnualAwardsCeremony? = null,
     val activeHofInductionPreview: HofInductionPreview? = null,
+    val activeLifecycleReport: AnnualLifecycleReport? = null,
+    val fastForwardAlert: FastForwardPauseSummary? = null,
+    val saveSlots: List<SaveSlotSummary> = emptyList(),
+    val activeSlotId: String = "slot_1",
     val showSandboxDrawer: Boolean = false,
     val inspectFighterId: String? = null,
     val toastMessage: String? = null

@@ -33,13 +33,20 @@ import java.util.*
 @Composable
 fun LegacyArchiveScreen(
     state: GameState,
+    saveSlots: List<com.example.data.persistence.SaveSlotSummary> = emptyList(),
+    activeSlotId: String = "slot_1",
+    onSwitchSlot: (String) -> Unit = {},
+    onSaveToSlot: (String) -> Unit = {},
+    onRenameSlot: (String, String) -> Unit = { _, _ -> },
+    onDeleteSlot: (String) -> Unit = {},
     onOpenHofInduction: (String) -> Unit,
     onRunAwardsGala: () -> Unit,
+    onOpenLifecycleReport: (AnnualLifecycleReport) -> Unit = {},
     onExportJson: () -> Unit,
     onImportJson: () -> Unit,
     onResetDynasty: () -> Unit
 ) {
-    var section by remember { mutableStateOf(0) } // 0=HOF, 1=Lineage, 2=Records, 3=Data, 4=Awards Gala
+    var section by remember { mutableStateOf(0) } // 0=HOF, 1=Lineage, 2=Records, 3=Data, 4=Awards Gala, 5=Universe Log
     var disciplineFilter by remember { mutableStateOf<Discipline?>(null) }
     var showResetDialog by remember { mutableStateOf(false) }
 
@@ -67,6 +74,7 @@ fun LegacyArchiveScreen(
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 item { BroadcastFilterChip("AWARDS GALA", section == 4, Amber400) { section = 4 } }
                 item { BroadcastFilterChip("HALL OF FAME (${state.history.hallOfFame.size})", section == 0, Amber400) { section = 0 } }
+                item { BroadcastFilterChip("UNIVERSE LOG (${state.history.annualLifecycleReports.size})", section == 5, Emerald400) { section = 5 } }
                 item { BroadcastFilterChip("TITLE LINEAGE", section == 1, Emerald400) { section = 1 } }
                 item { BroadcastFilterChip("RECORD BOOK", section == 2, Violet400) { section = 2 } }
                 item { BroadcastFilterChip("SAVE / DATA", section == 3, Sky400) { section = 3 } }
@@ -108,11 +116,13 @@ fun LegacyArchiveScreen(
                 item { SectionHeader(title = "Eligible Nominees", subtitle = "Champions, icons, retiring legends (36+ or 3 KO skid)") }
                 items(hofCandidates, key = { it.id }) { f ->
                     val retiringFlag = AwardsAndHofEngine.isRetirementFlagged(f)
-                    BroadcastCard(borderColor = if (retiringFlag) Rose400.copy(alpha = 0.5f) else Slate800) {
+                    val isQueued = f.id in state.history.hofInductionQueue
+                    BroadcastCard(borderColor = if (isQueued) Amber400.copy(alpha = 0.75f) else if (retiringFlag) Rose400.copy(alpha = 0.5f) else Slate800) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                                     DisciplineBadge(f.disciplineEnum)
+                                    if (isQueued) StatusBadge("HOF QUEUE", Slate950, Amber400)
                                     if (f.isChampion) StatusBadge("CHAMP", Amber400, Amber950)
                                     if (retiringFlag) StatusBadge(if (f.consecutiveKoLosses >= 3) "3 KO SKID" else "RETIRING", Rose400, Rose950)
                                 }
@@ -234,58 +244,21 @@ fun LegacyArchiveScreen(
                 }
             }
 
-            // PERSISTENCE / EXPORT / RESET
+            // 3-SLOT SAVE MANAGER / EXPORT / RESET
             3 -> {
                 item {
-                    val formattedTime = remember(state.savedAtMillis) {
-                        SimpleDateFormat("MMM d, HH:mm:ss", Locale.getDefault()).format(Date(state.savedAtMillis))
-                    }
-                    BroadcastCard(borderColor = Sky500.copy(alpha = 0.45f)) {
-                        Text("LOCAL PERSISTENCE ENGINE (SCHEMA V${state.schemaVersion})", style = MaterialTheme.typography.labelSmall, color = Sky400)
-                        Spacer(Modifier.height(4.dp))
-                        Text(state.promotion.name, style = MaterialTheme.typography.headlineSmall, color = Slate50)
-                        Text("Auto-saved: $formattedTime", style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp), color = Slate400)
-                        Spacer(Modifier.height(4.dp))
-                        Text("${state.roster.size} fighters • ${state.divisions.size} divisions • ${state.history.hallOfFame.size} HOF legends", style = MaterialTheme.typography.labelSmall, color = Emerald400)
-                    }
-                }
-                item {
-                    Button(
-                        onClick = onExportJson,
-                        colors = ButtonDefaults.buttonColors(containerColor = Emerald500, contentColor = Slate950),
-                        shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier.fillMaxWidth().height(50.dp).testTag("export_json_button")
-                    ) {
-                        Icon(Icons.Filled.UploadFile, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text("EXPORT DYNASTY JSON", fontWeight = FontWeight.Bold)
-                    }
-                }
-                item {
-                    OutlinedButton(
-                        onClick = onImportJson,
-                        border = BorderStroke(1.dp, Sky400),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = Sky400),
-                        shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier.fillMaxWidth().height(50.dp).testTag("import_json_button")
-                    ) {
-                        Icon(Icons.Filled.Download, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text("IMPORT DYNASTY JSON", fontWeight = FontWeight.Bold)
-                    }
-                }
-                item {
-                    OutlinedButton(
-                        onClick = { showResetDialog = true },
-                        border = BorderStroke(1.dp, Rose500),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = Rose400),
-                        shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier.fillMaxWidth().height(50.dp).testTag("reset_dynasty_button")
-                    ) {
-                        Icon(Icons.Filled.RestartAlt, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text("RESET CAMPAIGN", fontWeight = FontWeight.Bold)
-                    }
+                    SaveSlotsSection(
+                        state = state,
+                        saveSlots = saveSlots,
+                        activeSlotId = activeSlotId,
+                        onSwitchSlot = onSwitchSlot,
+                        onSaveToSlot = onSaveToSlot,
+                        onRenameSlot = onRenameSlot,
+                        onDeleteSlot = onDeleteSlot,
+                        onExportJson = onExportJson,
+                        onImportJson = onImportJson,
+                        onRequestResetUniverse = { showResetDialog = true }
+                    )
                 }
             }
 
@@ -301,6 +274,53 @@ fun LegacyArchiveScreen(
                     )
                 }
             }
+
+            // JANUARY UNIVERSE PROGRESSION & NEWGEN ARCHIVE
+            5 -> {
+                item {
+                    SectionHeader(
+                        title = "Annual Universe Rollovers (${state.history.annualLifecycleReports.size})",
+                        subtitle = "Aging curves, KO-accelerated decline, retirements & 16-Newgen classes"
+                    )
+                }
+                if (state.history.annualLifecycleReports.isEmpty()) {
+                    item {
+                        EmptyBroadcastState(
+                            Icons.Filled.AutoAwesome,
+                            "First January Rollover Pending",
+                            "At the end of every calendar year (or via Commissioner Sandbox), every fighter ages, veterans evaluate retirement, and 16 new prospects debut."
+                        )
+                    }
+                } else {
+                    items(state.history.annualLifecycleReports, key = { it.id }) { report ->
+                        BroadcastCard(borderColor = Emerald500.copy(alpha = 0.45f)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        StatusBadge("YEAR ${report.year}", Slate950, Emerald400)
+                                        StatusBadge("${report.newgens.size} NEWGENS", Slate950, Sky400)
+                                        if (report.retirements.isNotEmpty()) StatusBadge("${report.retirements.size} RETIRED", Rose400, Rose950)
+                                    }
+                                    Spacer(Modifier.height(5.dp))
+                                    Text(report.headlineSummary, style = MaterialTheme.typography.bodyMedium, color = Slate200)
+                                }
+                                Button(
+                                    onClick = { onOpenLifecycleReport(report) },
+                                    colors = ButtonDefaults.buttonColors(containerColor = Emerald500, contentColor = Slate950),
+                                    shape = RoundedCornerShape(10.dp),
+                                    modifier = Modifier.heightIn(min = 48.dp).testTag("open_lifecycle_${report.year}")
+                                ) {
+                                    Text("VIEW", fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
         item { Spacer(Modifier.height(16.dp)) }
     }
@@ -311,10 +331,10 @@ fun LegacyArchiveScreen(
             containerColor = Slate900,
             titleContentColor = Slate50,
             textContentColor = Slate200,
-            title = { Text("Reset Combat Dynasty?") },
-            text = { Text("This clears your current local autosave and restarts Week 1 with the full 48-fighter 4-discipline roster. Export JSON first if you want a backup.") },
+            title = { Text("Reset Universe (${activeSlotId.replace("_", " ").uppercase()})?") },
+            text = { Text("This wipes your active career slot and restarts Week 1 with the full 5-discipline roster across Men's and Women's divisions. Your other 2 save slots stay untouched — export a .json backup first if needed.") },
             confirmButton = {
-                TextButton(onClick = { showResetDialog = false; onResetDynasty() }) { Text("RESET", color = Rose400, fontWeight = FontWeight.Bold) }
+                TextButton(onClick = { showResetDialog = false; onResetDynasty() }) { Text("RESET UNIVERSE", color = Rose400, fontWeight = FontWeight.Bold) }
             },
             dismissButton = {
                 TextButton(onClick = { showResetDialog = false }) { Text("CANCEL", color = Slate200) }

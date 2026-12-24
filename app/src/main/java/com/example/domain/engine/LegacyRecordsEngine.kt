@@ -25,10 +25,12 @@ object LegacyRecordsEngine {
 
     fun eligibleHofCandidates(state: GameState): List<Fighter> {
         val inductedIds = state.history.hallOfFame.map { it.fighterId }.toSet()
+        val queuedIds = state.history.hofInductionQueue.toSet()
         return state.roster
             .filter { f ->
                 f.id !in inductedIds && (
-                    f.statusEnum == FighterStatus.RETIRED ||
+                    f.id in queuedIds ||
+                        f.statusEnum == FighterStatus.RETIRED ||
                         f.isChampion ||
                         f.record.wins >= 18 ||
                         f.drawPower >= 82 ||
@@ -36,10 +38,11 @@ object LegacyRecordsEngine {
                     )
             }
             .sortedByDescending {
-                (if (it.statusEnum == FighterStatus.RETIRED) 60 else 0) +
+                (if (it.id in queuedIds) 200 else 0) +
+                    (if (it.statusEnum == FighterStatus.RETIRED) 60 else 0) +
                     it.record.wins * 2 + (if (it.isChampion) 25 else 0) + it.drawPower / 2 + it.overall / 2
             }
-            .take(12)
+            .take(16)
     }
 
     fun inductToHallOfFame(state: GameState, fighterId: String): Pair<GameState, String> {
@@ -75,7 +78,8 @@ object LegacyRecordsEngine {
             promotion = state.promotion.copy(reputation = (state.promotion.reputation + 4).coerceIn(10, 100)),
             history = state.history.copy(
                 hallOfFame = listOf(entry) + state.history.hallOfFame,
-                milestones = (listOf(milestone) + state.history.milestones).take(25)
+                hofInductionQueue = state.history.hofInductionQueue.filterNot { it == fighterId },
+                milestones = (listOf(milestone) + state.history.milestones).take(35)
             ),
             media = state.media.copy(headlines = (listOf(headline) + state.media.headlines).take(30)),
             savedAtMillis = System.currentTimeMillis()

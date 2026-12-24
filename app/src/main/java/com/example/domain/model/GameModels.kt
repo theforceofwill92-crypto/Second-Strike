@@ -16,7 +16,8 @@ data class PromotionState(
     val ticketPriceTier: Int, // 1=Accessible, 2=Standard, 3=Premium
     val ppvPriceDollars: Int,
     val headquarters: String,
-    val totalEventsHeld: Int
+    val totalEventsHeld: Int,
+    val dayOfWeek: Int = 1
 )
 
 @JsonClass(generateAdapter = true)
@@ -89,7 +90,8 @@ data class Fighter(
     val consecutiveKoLosses: Int = 0,
     val peakStarPower: Int = 0,
     val careerTitleDefenses: Int = 0,
-    val gender: String = "Men"
+    val gender: String = "Men",
+    val gymAffiliation: String = ""
 ) {
     val disciplineEnum: Discipline get() = Discipline.entries.firstOrNull { it.name == primaryDiscipline } ?: Discipline.MMA
     val secondaryDisciplineEnum: Discipline? get() = secondaryDiscipline?.let { code -> Discipline.entries.firstOrNull { it.name == code } }
@@ -414,7 +416,9 @@ data class HistoryState(
     val milestones: List<String>,
     val hallOfFame: List<HallOfFameEntry> = emptyList(),
     val annualAwards: List<AnnualAwardsCeremony> = emptyList(),
-    val activePrestigePerk: String = ""
+    val activePrestigePerk: String = "",
+    val hofInductionQueue: List<String> = emptyList(),
+    val annualLifecycleReports: List<AnnualLifecycleReport> = emptyList()
 )
 
 @JsonClass(generateAdapter = true)
@@ -432,5 +436,7 @@ data class GameState(
     val crises: List<Crisis>,
     val history: HistoryState,
     val feederLeague: FeederLeagueState = FeederLeagueState(),
-    val rankingLedger: RankingLedger = RankingLedger()
+    val rankingLedger: RankingLedger = RankingLedger(),
+    val tournaments: List<Tournament> = emptyList(),
+    val performanceInstitute: PerformanceInstituteState = PerformanceInstituteState()
 )

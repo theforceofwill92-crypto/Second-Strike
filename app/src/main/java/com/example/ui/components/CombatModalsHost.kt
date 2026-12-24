@@ -9,6 +9,7 @@ import com.example.ui.screens.CrisisEventModal
 import com.example.ui.screens.CustomFighterLabDrawer
 import com.example.ui.screens.HofInductionModal
 import com.example.ui.screens.PressConferenceModal
+import com.example.ui.screens.UniverseLifecycleModal
 import com.example.ui.viewmodel.*
 
 @Composable
@@ -81,6 +82,29 @@ fun CombatModalsHost(
         )
     }
 
+    uiState.activeLifecycleReport?.let { report ->
+        UniverseLifecycleModal(
+            report = report,
+            onInspectFighter = { id ->
+                viewModel.dismissLifecycleReport()
+                viewModel.inspectFighter(id)
+            },
+            onInductHof = { id ->
+                viewModel.dismissLifecycleReport()
+                viewModel.openHofInductionModal(id)
+            },
+            onDismiss = viewModel::dismissLifecycleReport
+        )
+    }
+
+    uiState.fastForwardAlert?.let { alert ->
+        FastForwardAlertDialog(
+            summary = alert,
+            onAction = viewModel::handleFastForwardAlertAction,
+            onDismiss = viewModel::dismissFastForwardAlert
+        )
+    }
+
     if (uiState.showSandboxDrawer) {
         CommissionerSandboxDrawer(
             state = state,
@@ -96,6 +120,7 @@ fun CombatModalsHost(
             onClearMedicals = viewModel::sandboxClearMedicals,
             onMaxMorale = viewModel::sandboxMaxMorale,
             onAdvance30Days = viewModel::sandboxAdvance30Days,
+            onRunYearEnd = viewModel::sandboxRunYearEnd,
             onExportJson = onExportJson,
             onImportJson = onImportJson
         )

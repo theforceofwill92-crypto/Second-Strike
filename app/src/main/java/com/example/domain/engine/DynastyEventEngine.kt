@@ -43,8 +43,8 @@ internal object DynastyEventEngine {
             totalPurses += applyContractPayout(updatedContracts, sim.blueFighter.id, winnerId, ppvRev)
 
             // Update fighter records, morale, wear, streaks & automatic 30-180 day medical suspensions
-            applyFighterBoutResult(updatedRoster, sim.redFighter.id, winnerId, sim, true, state.promotion.week, newMedSuspensions, newAuditLogs)
-            applyFighterBoutResult(updatedRoster, sim.blueFighter.id, winnerId, sim, false, state.promotion.week, newMedSuspensions, newAuditLogs)
+            applyFighterBoutResult(updatedRoster, sim.redFighter.id, winnerId, sim, true, state.promotion.week, newMedSuspensions, newAuditLogs, state.performanceInstitute)
+            applyFighterBoutResult(updatedRoster, sim.blueFighter.id, winnerId, sim, false, state.promotion.week, newMedSuspensions, newAuditLogs, state.performanceInstitute)
 
             // Title fight logic
             if (sim.bout.isTitleFight && winnerId != null) {
@@ -268,14 +268,16 @@ internal object DynastyEventEngine {
         isRedCorner: Boolean,
         week: Int,
         newMedSuspensions: MutableList<SuspensionEntry>,
-        newAuditLogs: MutableList<CommissionPolicyLog>
+        newAuditLogs: MutableList<CommissionPolicyLog>,
+        institute: PerformanceInstituteState = PerformanceInstituteState()
     ) {
         val idx = roster.indexOfFirst { it.id == fighterId }
         if (idx < 0) return
         val isWin = winnerId == fighterId
         val isDraw = winnerId == null
         val fighter = roster[idx]
-        val (medDays, medReason) = CommissionRegulatoryEngine.computePostFightMedicalSuspension(sim, isWin, isRedCorner)
+        val (rawMedDays, medReason) = CommissionRegulatoryEngine.computePostFightMedicalSuspension(sim, isWin, isRedCorner)
+        val medDays = if (rawMedDays > 0) (rawMedDays * PerformanceInstituteEngine.medicalSuspensionMultiplier(institute)).toInt().coerceAtLeast(14) else 0
         val chinDrop = when {
             !isWin && sim.method == FinishMethod.KO -> 2
             !isWin && sim.method == FinishMethod.TKO -> 1

@@ -88,12 +88,31 @@ fun CombatViewModel.sandboxMaxMorale() {
 fun CombatViewModel.sandboxAdvance30Days() {
     val cur = uiState.value.gameState ?: return
     val (updated, msg) = SandboxDebugEngine.advance30Days(cur)
+    val newLifecycle = updated.history.annualLifecycleReports.firstOrNull()?.takeIf { r -> cur.history.annualLifecycleReports.none { it.year == r.year } }
     val newCeremony = updated.history.annualAwards.firstOrNull()?.takeIf { c -> cur.history.annualAwards.none { it.year == c.year } }
-    if (newCeremony != null) {
+    if (newLifecycle != null) {
+        updateUi { it.copy(showSandboxDrawer = false, activeLifecycleReport = newLifecycle) }
+    } else if (newCeremony != null) {
         updateUi { it.copy(showSandboxDrawer = false, showAwardsGalaModal = newCeremony) }
     }
     commitExternal(updated, msg)
 }
+
+fun CombatViewModel.sandboxRunYearEnd() {
+    val cur = uiState.value.gameState ?: return
+    val nextYear = cur.promotion.year + 1
+    val nextWeek = cur.promotion.week + (52 - ((cur.promotion.week - 1) % 52))
+    val pre = cur.copy(promotion = cur.promotion.copy(year = nextYear, week = nextWeek))
+    val (updated, report) = com.example.domain.engine.UniverseLifecycleEngine.processYearEnd(pre, nextYear)
+    updateUi { it.copy(showSandboxDrawer = false, activeLifecycleReport = report) }
+    commitExternal(updated, "JANUARY YR $nextYear! +${report.prospectsGrown} grew, ${report.retirements.size} retired, ${report.newgens.size} Newgens!")
+}
+
+fun CombatViewModel.openLifecycleReport(report: com.example.domain.model.AnnualLifecycleReport) =
+    updateUi { it.copy(activeLifecycleReport = report) }
+
+fun CombatViewModel.dismissLifecycleReport() =
+    updateUi { it.copy(activeLifecycleReport = null) }
 
 fun CombatViewModel.applyVenueBooking(
     eventId: String?,
@@ -114,4 +133,3 @@ fun CombatViewModel.transitionWrestlerToMma(fighterId: String) {
     val (updated, msg) = com.example.domain.engine.WrestlingBoutSimulator.transitionToMma(cur, fighterId)
     commitExternal(updated, msg)
 }
-

@@ -127,9 +127,9 @@ internal object DynastyOperationsEngine {
             feederState
         }
         val updatedState = if (newYear > state.promotion.year) {
-            val (agedState, summary) = CareerProgressionEngine.processAnnualCareerRollover(awardsState, newYear, seed + 99L)
-            val retText = if (summary.retiredNames.isNotEmpty()) " • Retired: ${summary.retiredNames.joinToString()}" else ""
-            toastMsg = "YEAR $newYear! +${summary.prospectsGrown} prospects grew, ${summary.veteransDeclined} declined$retText"
+            val (agedState, report) = UniverseLifecycleEngine.processYearEnd(awardsState, newYear, seed + 99L)
+            val retText = if (report.retirements.isNotEmpty()) " • ${report.retirements.size} retired" else ""
+            toastMsg = "JANUARY YR $newYear! +${report.prospectsGrown} grew, ${report.veteransDeclined} declined$retText • ${report.newgens.size} Newgens!"
             agedState
         } else {
             awardsState

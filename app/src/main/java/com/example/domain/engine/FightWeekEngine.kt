@@ -72,7 +72,8 @@ object FightWeekEngine {
             FightWeekDay.WEDNESDAY -> {
                 val headliners = event.bouts.filter { it.slotEnum in listOf(BoutSlot.MAIN_EVENT, BoutSlot.CO_MAIN) }
                 val candidateBout = headliners.firstOrNull()
-                val shouldInjure = !injuryHandled && candidateBout != null && rng.nextDouble() < 0.42
+                val shouldInjure = !injuryHandled && candidateBout != null &&
+                    rng.nextDouble() < (0.42 * PerformanceInstituteEngine.injuryWithdrawalMultiplier(updatedState.performanceInstitute))
                 if (shouldInjure && candidateBout != null) {
                     val injDisruption = buildInjuryDisruption(updatedState, event, candidateBout, rng)
                     if (injDisruption != null) {
@@ -314,7 +315,8 @@ object FightWeekEngine {
         }.sortedByDescending { it.second.attributes.weightCutDifficulty }
         if (pairs.isEmpty()) return null
         val topRisk = pairs.first()
-        val prob = ((topRisk.second.attributes.weightCutDifficulty - 25) / 85.0).coerceIn(0.28, 0.78)
+        val prob = (((topRisk.second.attributes.weightCutDifficulty - 25) / 85.0).coerceIn(0.28, 0.78)) *
+            PerformanceInstituteEngine.weightMissChanceMultiplier(state.performanceInstitute)
         return if (rng.nextDouble() < prob) topRisk else null
     }
 

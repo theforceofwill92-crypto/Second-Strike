@@ -40,6 +40,7 @@ fun CommissionerSandboxDrawer(
     onClearMedicals: () -> Unit,
     onMaxMorale: () -> Unit,
     onAdvance30Days: () -> Unit,
+    onRunYearEnd: () -> Unit = {},
     onExportJson: () -> Unit,
     onImportJson: () -> Unit
 ) {
@@ -193,6 +194,8 @@ fun CommissionerSandboxDrawer(
                     SandboxActionButton("MAX MORALE", Icons.Filled.SentimentVerySatisfied, Amber400, "sandbox_max_morale_button", Modifier.weight(1f), onMaxMorale)
                     SandboxActionButton("ADVANCE 30D", Icons.Filled.FastForward, Violet400, "sandbox_advance_30d_button", Modifier.weight(1f), onAdvance30Days)
                 }
+                Spacer(Modifier.height(6.dp))
+                SandboxActionButton("RUN NEW YEAR (AGE + 16 NEWGENS)", Icons.Filled.AutoAwesome, Emerald400, "sandbox_new_year_button", Modifier.fillMaxWidth(), onRunYearEnd)
                 Spacer(Modifier.height(6.dp))
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(

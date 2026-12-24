@@ -89,7 +89,11 @@ fun LiveFightNightScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.weight(1f)
                 ) {
-                    StatusBadge(text = "LIVE", color = Slate50, backgroundColor = Rose500)
+                    StatusBadge(
+                        text = if (session.isExhibition) "EXHIBITION" else "LIVE",
+                        color = if (session.isExhibition) Slate950 else Slate50,
+                        backgroundColor = if (session.isExhibition) Violet400 else Rose500
+                    )
                     Column {
                         Text(
                             text = event.title.uppercase(),
@@ -99,10 +103,11 @@ fun LiveFightNightScreen(
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = "Bout ${session.currentBoutIndex + 1}/${session.simulatedBouts.size} • ${discipline.arenaType} • ${discipline.gloveSpec}",
+                            text = if (session.isExhibition) event.subtitle else "Bout ${session.currentBoutIndex + 1}/${session.simulatedBouts.size} • ${discipline.arenaType} • ${discipline.gloveSpec}",
                             style = MaterialTheme.typography.labelSmall,
                             color = Slate400,
-                            maxLines = 1
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }

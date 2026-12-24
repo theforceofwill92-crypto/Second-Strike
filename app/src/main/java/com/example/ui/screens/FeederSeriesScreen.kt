@@ -28,12 +28,17 @@ fun FeederSeriesScreen(
     onSimulateMonth: () -> Unit,
     onAddBudget: (Long) -> Unit,
     onScoutProspect: (String) -> Unit,
-    onSignDevelopment: (String) -> Unit
+    onSignDevelopment: (String) -> Unit,
+    onScoutFreeAgents: (String, String) -> Unit = { _, _ -> }
 ) {
     val feeder = state.feederLeague
     var discFilter by remember { mutableStateOf("ALL") }
-    val filteredProspects = remember(feeder.prospects, discFilter) {
-        feeder.prospects.filter { discFilter == "ALL" || it.discipline == discFilter }
+    var genderFilter by remember { mutableStateOf("ALL") }
+    val filteredProspects = remember(feeder.prospects, discFilter, genderFilter) {
+        feeder.prospects.filter {
+            (discFilter == "ALL" || it.discipline == discFilter) &&
+                (genderFilter == "ALL" || it.gender.equals(genderFilter, true))
+        }
     }
 
     LazyColumn(
@@ -89,11 +94,25 @@ fun FeederSeriesScreen(
                         Text("\$50K FUND", fontWeight = FontWeight.Bold, maxLines = 1)
                     }
                 }
+                Spacer(Modifier.height(8.dp))
+                OutlinedButton(
+                    onClick = { onScoutFreeAgents(discFilter, genderFilter) },
+                    border = BorderStroke(1.dp, Amber400),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Amber400),
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.fillMaxWidth().height(48.dp).testTag("feeder_scout_free_agents_button")
+                ) {
+                    Icon(Icons.Filled.PersonSearch, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("SCOUT 3 NEW FREE AGENTS (\$25K)", fontWeight = FontWeight.Bold)
+                }
             }
         }
 
-        // Discipline Filter Bar
+        // Gender + Discipline Filter Bar
         item {
+            GenderTogglePill(selectedGender = genderFilter, includeAll = true, onSelect = { genderFilter = it })
+            Spacer(Modifier.height(8.dp))
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 item {
                     BroadcastFilterChip(
@@ -186,6 +205,7 @@ private fun ProspectScoutCard(
             Column(modifier = Modifier.weight(1f)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                     DisciplineBadge(prospect.disciplineEnum)
+                    if (prospect.gender.equals("Women", true)) StatusBadge("W", Violet400, Violet950)
                     StatusBadge("GRADE ${prospect.scoutingGrade}", gradeColor, Slate950)
                     if (prospect.signed) StatusBadge("SIGNED", Emerald400, Emerald950)
                 }

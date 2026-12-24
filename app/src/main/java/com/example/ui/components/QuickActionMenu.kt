@@ -58,6 +58,18 @@ internal fun CommissionerQuickActionMenu(
             )
             HorizontalDivider(color = Slate800)
             DropdownMenuItem(
+                text = { Text("Grand Prix Brackets", color = Amber400) },
+                leadingIcon = { Icon(Icons.Filled.AccountTree, contentDescription = null, tint = Amber400) },
+                onClick = { expanded = false; onSelectTab(DynastyTab.TOURNAMENTS) },
+                modifier = Modifier.testTag("quick_tournaments")
+            )
+            DropdownMenuItem(
+                text = { Text("Facilities & Staff", color = Emerald400) },
+                leadingIcon = { Icon(Icons.Filled.Business, contentDescription = null, tint = Emerald400) },
+                onClick = { expanded = false; onSelectTab(DynastyTab.INSTITUTE) },
+                modifier = Modifier.testTag("quick_institute")
+            )
+            DropdownMenuItem(
                 text = { Text("Media Hub", color = Rose400) },
                 leadingIcon = { Icon(Icons.Filled.Forum, contentDescription = null, tint = Rose400) },
                 onClick = { expanded = false; onSelectTab(DynastyTab.MEDIA) }
