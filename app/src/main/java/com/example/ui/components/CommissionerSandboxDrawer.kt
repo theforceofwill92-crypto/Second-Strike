@@ -19,6 +19,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.domain.engine.DisciplineAuditReport
 import com.example.domain.engine.SandboxDebugEngine
 import com.example.domain.model.FighterStatus
 import com.example.domain.model.GameState
@@ -41,6 +42,8 @@ fun CommissionerSandboxDrawer(
     onMaxMorale: () -> Unit,
     onAdvance30Days: () -> Unit,
     onRunYearEnd: () -> Unit = {},
+    auditReport: DisciplineAuditReport? = null,
+    onRunDisciplineAudit: () -> Unit = {},
     onExportJson: () -> Unit,
     onImportJson: () -> Unit
 ) {
@@ -219,6 +222,74 @@ fun CommissionerSandboxDrawer(
                         Icon(Icons.Filled.Download, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(4.dp))
                         Text("IMPORT JSON", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+
+            // 4. 8-Discipline Union Audit
+            BroadcastCard(borderColor = Sky400.copy(alpha = 0.5f)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        "4. 8-DISCIPLINE UNION AUDIT",
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                        color = Sky400
+                    )
+                    if (auditReport != null) {
+                        StatusBadge(
+                            text = "${auditReport.passedCount}/${auditReport.totalChecks} PASS",
+                            color = if (auditReport.allPassed) Emerald400 else Rose400,
+                            backgroundColor = if (auditReport.allPassed) Emerald950 else Rose950
+                        )
+                    }
+                }
+                Spacer(Modifier.height(6.dp))
+                SandboxActionButton(
+                    label = "RUN 8-DISCIPLINE UNION AUDIT",
+                    icon = Icons.Filled.Verified,
+                    accent = Sky400,
+                    testTag = "sandbox_run_audit_button",
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = onRunDisciplineAudit
+                )
+                if (auditReport != null) {
+                    Spacer(Modifier.height(8.dp))
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        auditReport.checks.forEach { check ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .background(Slate900.copy(alpha = 0.7f), RoundedCornerShape(8.dp))
+                                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                                    Text(
+                                        text = check.module,
+                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                        color = Slate50,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = check.detail,
+                                        fontSize = 10.sp,
+                                        color = Slate400,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                                StatusBadge(
+                                    text = if (check.passed) "PASS" else "FAIL",
+                                    color = if (check.passed) Emerald400 else Rose400,
+                                    backgroundColor = if (check.passed) Emerald950 else Rose950
+                                )
+                            }
+                        }
                     }
                 }
             }

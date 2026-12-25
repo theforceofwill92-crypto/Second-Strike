@@ -77,6 +77,45 @@ enum class Discipline(
         allowedTechniques = "Takedowns, Reversals, Exposures, Push-Outs & Pins",
         scoringCriteria = listOf("Takedowns (2 or 4 pts)", "Exposure / Near-Fall (2 or 4 pts)", "Reversals & Push-Outs (1 pt)", "Tech Fall (10-pt lead) / Pinfall"),
         scoringSummary = "2×3m Periods • Points, 10-Pt Tech Fall & Pinfall"
+    ),
+    BARE_KNUCKLE(
+        displayName = "Bare-Knuckle Boxing",
+        shortCode = "BKFC",
+        arenaType = "Circular Bare-Knuckle Ring",
+        gloveSpec = "0oz Bare Knuckles",
+        standardRounds = 5,
+        titleRounds = 7,
+        roundMinutes = 2,
+        legalStrikes = listOf("Bare-Knuckle Punches", "Dirty-Boxing Clinch Uppercuts", "Hooks", "Body Shots"),
+        allowedTechniques = "Punches & Dirty-Boxing Clinch Only • 0oz",
+        scoringCriteria = listOf("Clean Bare-Knuckle Impact", "Lacerations & Knockdowns", "Clinch Uppercuts", "10-Point Must"),
+        scoringSummary = "5×2m (7×2m Title) • 0oz • 2.4x Cut & Broken Hand Risk"
+    ),
+    SUMO(
+        displayName = "Grand Sumo",
+        shortCode = "SUMO",
+        arenaType = "Raised Clay Dohyo",
+        gloveSpec = "Mawashi Belt Only",
+        standardRounds = 1,
+        titleRounds = 1,
+        roundMinutes = 1,
+        legalStrikes = listOf("No Strikes Legal (Tachiai & Belt Grappling Only)"),
+        allowedTechniques = "Tachiai Charge, Belt Throws, Push-Outs & Ring-Outs",
+        scoringCriteria = listOf("Ring-Out (Yorikiri / Oshidashi)", "Touch-Down (Uwatenage / Hatakikomi)", "Openweight Balance & Mass", "No Round Clock"),
+        scoringSummary = "Openweight • No Clock • Ring-Out or Touch-Down"
+    ),
+    COMBAT_SAMBO(
+        displayName = "Combat Sambo",
+        shortCode = "SAMBO",
+        arenaType = "Open Sambo Mat",
+        gloveSpec = "Kurtka Jacket + 4oz Gloves",
+        standardRounds = 1,
+        titleRounds = 2,
+        roundMinutes = 5,
+        legalStrikes = listOf("Punches", "Kicks", "Knees", "Jacketed Throws", "Ground Strikes", "Leg Locks"),
+        allowedTechniques = "Full Strikes, Kurtka Throws, GnP & Leg Locks",
+        scoringCriteria = listOf("High-Amplitude Throws (4 pts)", "Total Victory (Throw + Pin)", "KO/TKO & Leg Locks", "Mat Control & Points"),
+        scoringSummary = "1×5m (2×5m Title) • Kurtka + 4oz • Throws, KO & Subs"
     )
 }
 
@@ -142,7 +181,10 @@ enum class FinishMethod(val label: String) {
     DRAW("DRAW"),
     DOCTOR_STOP("DOC-TKO"),
     TECH_FALL("TECH FALL"),
-    PINFALL("PINFALL")
+    PINFALL("PINFALL"),
+    RING_OUT("RING-OUT"),
+    TOUCH_DOWN("TOUCH-DOWN"),
+    TOTAL_VICTORY("TOTAL VIC")
 }
 
 enum class CrisisSeverity(val label: String) {

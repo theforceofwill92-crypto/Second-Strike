@@ -5,6 +5,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -31,9 +32,15 @@ import com.example.ui.theme.*
 fun FinanceBroadcastScreen(
     state: GameState,
     onSignMediaDeal: (String) -> Unit,
-    onCounterRivalBid: (RivalPoachingBid) -> Unit
+    onCounterRivalBid: (RivalPoachingBid) -> Unit,
+    onSignSponsor: (String, Int) -> Unit = { _, _ -> },
+    onTerminateSponsor: (SponsorSlotType) -> Unit = {},
+    onRunMonthlySettlement: () -> Unit = {},
+    onSignTvOffer: (com.example.domain.engine.TvNegotiationOffer, Int) -> Unit = { _, _ -> },
+    onTerminateTv: () -> Unit = {}
 ) {
-    var section by remember { mutableStateOf(0) } // 0=Media Deals, 1=Event P&L, 2=Rivals
+    var section by remember { mutableStateOf(0) } // 0=Media Deals, 1=Event P&L, 2=Rivals, 3=Sponsors
+    var showTvDrawer by remember { mutableStateOf(false) }
     val avgStar = remember(state.roster) { FinanceBroadcastEngine.topStarPowerAverage(state) }
     val rivalBids = remember(state.roster, state.contracts) { FinanceBroadcastEngine.buildRivalWatchlist(state) }
     val clauseCompliant = avgStar >= state.finances.mediaDealMinStarPower
@@ -47,10 +54,11 @@ fun FinanceBroadcastScreen(
             Text("FINANCE & BROADCAST", style = MaterialTheme.typography.headlineMedium, color = Slate50)
             Text("Multi-year media deals, event P&L & rival poaching monitor", style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp), color = Slate400)
             Spacer(Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                BroadcastFilterChip("MEDIA DEALS", section == 0, Sky400) { section = 0 }
-                BroadcastFilterChip("EVENT P&L", section == 1, Emerald400) { section = 1 }
-                BroadcastFilterChip("RIVALS (${rivalBids.size})", section == 2, Rose400) { section = 2 }
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                item { BroadcastFilterChip("MEDIA DEALS", section == 0, Sky400) { section = 0 } }
+                item { BroadcastFilterChip("SPONSORS (${state.recurringDeals.sponsors.size}/3)", section == 3, Amber400) { section = 3 } }
+                item { BroadcastFilterChip("EVENT P&L", section == 1, Emerald400) { section = 1 } }
+                item { BroadcastFilterChip("RIVALS (${rivalBids.size})", section == 2, Rose400) { section = 2 } }
             }
         }
 
@@ -91,6 +99,16 @@ fun FinanceBroadcastScreen(
                         )
                         Spacer(Modifier.height(6.dp))
                         StatBarRow("Roster StarPower Clause", (avgStar * 100 / state.finances.mediaDealMinStarPower.coerceAtLeast(1)).coerceIn(0, 100), if (clauseCompliant) Emerald400 else Amber400)
+                        Spacer(Modifier.height(8.dp))
+                        OutlinedButton(
+                            onClick = { showTvDrawer = true },
+                            border = BorderStroke(1.dp, Sky400),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = Sky400),
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier.fillMaxWidth().height(48.dp).testTag("negotiate_tv_rights_button")
+                        ) {
+                            Text("NEGOTIATE MONTHLY TV / STREAMING RIGHTS", fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                        }
                     }
                 }
 
@@ -274,7 +292,25 @@ fun FinanceBroadcastScreen(
                     }
                 }
             }
+
+            // CORPORATE SPONSORSHIPS & MONTHLY RECURRING REVENUE
+            3 -> sponsorshipSectionItems(
+                state = state,
+                onSignSponsor = onSignSponsor,
+                onTerminateSponsor = onTerminateSponsor,
+                onRunMonthlySettlement = onRunMonthlySettlement,
+                onOpenTvNegotiation = { showTvDrawer = true },
+                onTerminateTv = onTerminateTv
+            )
         }
         item { Spacer(Modifier.height(16.dp)) }
+    }
+
+    if (showTvDrawer) {
+        TvNegotiationDrawer(
+            state = state,
+            onDismiss = { showTvDrawer = false },
+            onSignOffer = onSignTvOffer
+        )
     }
 }

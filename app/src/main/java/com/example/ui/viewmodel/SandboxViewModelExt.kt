@@ -130,6 +130,18 @@ fun CombatViewModel.applyVenueBooking(
 
 fun CombatViewModel.transitionWrestlerToMma(fighterId: String) {
     val cur = uiState.value.gameState ?: return
-    val (updated, msg) = com.example.domain.engine.WrestlingBoutSimulator.transitionToMma(cur, fighterId)
+    val fighter = cur.roster.firstOrNull { it.id == fighterId } ?: return
+    val (updated, msg) = if (fighter.disciplineEnum == com.example.domain.model.Discipline.COMBAT_SAMBO) {
+        com.example.domain.engine.NewDisciplinesBoutSimulators.transitionSamboToMma(cur, fighterId)
+    } else {
+        com.example.domain.engine.WrestlingBoutSimulator.transitionToMma(cur, fighterId)
+    }
     commitExternal(updated, msg)
+}
+
+fun CombatViewModel.sandboxRunDisciplineAudit() {
+    val cur = uiState.value.gameState ?: return
+    val report = com.example.domain.engine.DisciplineExhaustiveness.runDisciplineUnionAudit(cur)
+    updateUi { it.copy(disciplineAuditReport = report) }
+    showToast("8-Discipline Audit: ${report.passedCount}/${report.totalChecks} modules passed.")
 }

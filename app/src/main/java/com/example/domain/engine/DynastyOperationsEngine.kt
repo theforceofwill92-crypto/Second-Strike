@@ -134,7 +134,11 @@ internal object DynastyOperationsEngine {
         } else {
             awardsState
         }
-        return AutomatedRankingEngine.applyInactivityDecay(updatedState) to toastMsg
+        val (monthlyState, monthlyNote) = if ((newWeek - 1) % 4 == 0) {
+            SponsorshipAndBroadcastEngine.processMonthlyRecurringIfDue(updatedState)
+        } else updatedState to null
+        if (monthlyNote != null) toastMsg = "$toastMsg • $monthlyNote"
+        return AutomatedRankingEngine.applyInactivityDecay(monthlyState) to toastMsg
     }
 
     fun signFreeAgent(state: GameState, fighterId: String, showPurse: Long, winBonus: Long, fights: Int): Pair<GameState, String> {
@@ -192,6 +196,7 @@ internal object DynastyOperationsEngine {
     }
 
     fun releaseFighter(state: GameState, fighterId: String): GameState {
+        val target = state.roster.firstOrNull { it.id == fighterId }
         val updatedRoster = state.roster.map {
             if (it.id == fighterId) it.copy(status = FighterStatus.FREE_AGENT.name, isChampion = false, statusNote = "Released to free agency")
             else it
@@ -199,12 +204,13 @@ internal object DynastyOperationsEngine {
         val updatedDivs = state.divisions.map {
             if (it.championId == fighterId) it.copy(championId = null) else it.copy(contenderIds = it.contenderIds.filterNot { id -> id == fighterId })
         }
-        return state.copy(
+        val next = state.copy(
             roster = updatedRoster,
             divisions = updatedDivs,
             contracts = state.contracts.filterNot { it.fighterId == fighterId },
             savedAtMillis = System.currentTimeMillis()
         )
+        return if (target != null) GymPoliticsEngine.onFighterReleased(next, target) else next
     }
 
     fun resolveCrisis(state: GameState, crisisId: String, optionId: String): Pair<GameState, String> {

@@ -58,8 +58,29 @@ object FeederLeagueEngine {
             "Blast double to instant Pinfall (1:18)",
             "Ankle-pick chain into 12-2 Tech Fall",
             "Mat return lift & cradle Fall (2:26)"
+        ),
+        Discipline.BARE_KNUCKLE to listOf(
+            "R1 0oz uppercut KO in the pocket (0:58)",
+            "R2 Doctor Stoppage via orbital cut",
+            "R3 dirty-boxing clinch barrage TKO",
+            "R1 bare-knuckle left-hook flatline"
+        ),
+        Discipline.SUMO to listOf(
+            "Instant tachiai oshidashi push-out",
+            "Dramatic tawara-edge uwatenage throw",
+            "Belt-grip yorikiri force-out win",
+            "Quick hatakikomi slap-down touch-down"
+        ),
+        Discipline.COMBAT_SAMBO to listOf(
+            "High-amplitude kurtka throw Total Victory",
+            "R1 standing kneebar submission tap (1:34)",
+            "Hip toss to ground-strike TKO (2:12)",
+            "Sambo collar-tie straight-ankle lock"
         )
     )
+
+    fun hasHighlightPoolFor(discipline: Discipline): Boolean =
+        !highlightsByDisc[discipline].isNullOrEmpty()
 
     const val DEV_PURSE = 15_000L
     const val FREE_AGENT_SCOUT_COST = 25_000L
@@ -209,9 +230,23 @@ object FeederLeagueEngine {
             val arch = pickArchetypeFor(disc, rng)
             val wc = weightClassLabelFor(div)
             val base = rng.nextInt(70, 86)
-            val strBoost = if (disc == Discipline.BOXING || disc == Discipline.KICKBOXING) 8 else if (disc in listOf(Discipline.GRAPPLING, Discipline.WRESTLING)) -10 else 2
-            val grpBoost = if (disc == Discipline.GRAPPLING) 13 else if (disc == Discipline.BOXING) -12 else 3
-            val wreBoost = if (disc == Discipline.WRESTLING) 15 else if (disc in listOf(Discipline.MMA, Discipline.GRAPPLING)) 4 else -8
+            val strBoost = when (disc) {
+                Discipline.BOXING, Discipline.KICKBOXING, Discipline.BARE_KNUCKLE -> 8
+                Discipline.GRAPPLING, Discipline.WRESTLING, Discipline.SUMO -> -10
+                Discipline.MMA, Discipline.COMBAT_SAMBO -> 2
+            }
+            val grpBoost = when (disc) {
+                Discipline.GRAPPLING, Discipline.COMBAT_SAMBO -> 13
+                Discipline.BOXING, Discipline.BARE_KNUCKLE -> -12
+                Discipline.KICKBOXING -> -6
+                Discipline.MMA, Discipline.WRESTLING, Discipline.SUMO -> 4
+            }
+            val wreBoost = when (disc) {
+                Discipline.WRESTLING, Discipline.SUMO -> 15
+                Discipline.COMBAT_SAMBO -> 11
+                Discipline.MMA, Discipline.GRAPPLING -> 4
+                Discipline.BOXING, Discipline.KICKBOXING, Discipline.BARE_KNUCKLE -> -8
+            }
             buildFighterFromStats(
                 id = DynastyEngine.uid("fa"), name = name, nickname = nicknames.random(rng),
                 nationality = nationalities.random(rng), age = rng.nextInt(22, 32), disc = disc, div = div,
@@ -262,10 +297,11 @@ object FeederLeagueEngine {
 
     private fun pickArchetypeFor(disc: Discipline, rng: Random): Archetype = Archetype.entries.filter {
         when (disc) {
-            Discipline.BOXING -> it in listOf(Archetype.PRESSURE_BOXER, Archetype.COUNTER_STRIKER, Archetype.KNOCKOUT_ARTIST)
+            Discipline.BOXING, Discipline.BARE_KNUCKLE -> it in listOf(Archetype.PRESSURE_BOXER, Archetype.COUNTER_STRIKER, Archetype.KNOCKOUT_ARTIST)
             Discipline.KICKBOXING -> it in listOf(Archetype.DUTCH_KICKBOXER, Archetype.KNOCKOUT_ARTIST, Archetype.COUNTER_STRIKER)
             Discipline.GRAPPLING -> it in listOf(Archetype.BJJ_WIZARD, Archetype.LEG_LOCK_SPECIALIST, Archetype.DAGESTANI_WRESTLER)
-            Discipline.WRESTLING -> it in listOf(Archetype.DAGESTANI_WRESTLER, Archetype.ALL_ROUNDER, Archetype.COUNTER_STRIKER)
+            Discipline.WRESTLING, Discipline.SUMO -> it in listOf(Archetype.DAGESTANI_WRESTLER, Archetype.ALL_ROUNDER, Archetype.COUNTER_STRIKER)
+            Discipline.COMBAT_SAMBO -> it in listOf(Archetype.DAGESTANI_WRESTLER, Archetype.LEG_LOCK_SPECIALIST, Archetype.ALL_ROUNDER)
             Discipline.MMA -> true
         }
     }.random(rng)
@@ -274,9 +310,9 @@ object FeederLeagueEngine {
         val discs = Discipline.entries.shuffled(rng)
         val gradePool = listOf("A+", "A", "A-", "B+", "B", "B-", "C+", "C")
         val usedNames = mutableSetOf<String>()
-        return (0 until 6).map { idx ->
-            // Guarantees all 5 disciplines represented each month + 1 wildcard
-            val disc = if (idx < discs.size) discs[idx] else discs.random(rng)
+        return (0 until 8).map { idx ->
+            // Guarantees all 8 disciplines represented each month
+            val disc = discs[idx % discs.size]
             val discDivs = state.divisions.filter { it.disciplineEnum == disc }.ifEmpty { state.divisions }
             val wantWomen = idx % 2 == 1
             val div = discDivs.filter { it.gender.equals(if (wantWomen) "Women" else "Men", true) }.randomOrNull(rng)
@@ -295,10 +331,27 @@ object FeederLeagueEngine {
                 else -> rng.nextInt(72, 80)
             }
             val base = (ceiling - rng.nextInt(14, 24)).coerceIn(56, 79)
-            val strBoost = if (disc == Discipline.BOXING || disc == Discipline.KICKBOXING) 10 else if (disc in listOf(Discipline.GRAPPLING, Discipline.WRESTLING)) -10 else 2
-            val grpBoost = if (disc == Discipline.GRAPPLING) 15 else if (disc == Discipline.BOXING) -12 else 4
-            val wreBoost = if (disc == Discipline.WRESTLING) 15 else if (disc in listOf(Discipline.MMA, Discipline.GRAPPLING)) 5 else -6
-            val cliBoost = if (disc == Discipline.WRESTLING) 9 else 0
+            val strBoost = when (disc) {
+                Discipline.BOXING, Discipline.KICKBOXING, Discipline.BARE_KNUCKLE -> 10
+                Discipline.GRAPPLING, Discipline.WRESTLING, Discipline.SUMO -> -10
+                Discipline.MMA, Discipline.COMBAT_SAMBO -> 2
+            }
+            val grpBoost = when (disc) {
+                Discipline.GRAPPLING, Discipline.COMBAT_SAMBO -> 15
+                Discipline.BOXING, Discipline.BARE_KNUCKLE -> -12
+                Discipline.KICKBOXING -> -5
+                Discipline.MMA, Discipline.WRESTLING, Discipline.SUMO -> 4
+            }
+            val wreBoost = when (disc) {
+                Discipline.WRESTLING, Discipline.SUMO -> 15
+                Discipline.COMBAT_SAMBO -> 11
+                Discipline.MMA, Discipline.GRAPPLING -> 5
+                Discipline.BOXING, Discipline.KICKBOXING, Discipline.BARE_KNUCKLE -> -6
+            }
+            val cliBoost = when (disc) {
+                Discipline.WRESTLING, Discipline.SUMO, Discipline.BARE_KNUCKLE, Discipline.COMBAT_SAMBO, Discipline.KICKBOXING -> 9
+                Discipline.MMA, Discipline.BOXING, Discipline.GRAPPLING -> 0
+            }
             val scoutCost = when (grade) { "A+", "A" -> 25_000L; "A-", "B+" -> 20_000L; else -> 15_000L }
             FeederProspect(
                 id = "fdr_m${month}_$idx", name = candidateName, nickname = nicknames.random(rng),

@@ -21,7 +21,26 @@ enum class TournamentFormat(
 ) {
     ONE_NIGHT_4("One-Night 4-Fighter", "4-MAN 1-NIGHT", 4, true),
     GRAND_PRIX_8("8-Fighter Grand Prix", "8-FIGHTER GP", 8, false),
-    WORLD_CUP_16("16-Fighter World Cup", "16-FIGHTER WC", 16, false)
+    WORLD_CUP_16("16-Fighter World Cup", "16-FIGHTER WC", 16, false),
+    SUMO_BASHO_15("15-Day Grand Sumo Basho", "15D BASHO", 8, false)
+}
+
+@JsonClass(generateAdapter = true)
+data class BashoEntry(
+    val fighterId: String,
+    val fighterName: String,
+    val rankTitle: String,
+    val wins: Int = 0,
+    val losses: Int = 0,
+    val promoted: Boolean = false,
+    val kyujo: Boolean = false,
+    val kyujoDay: Int = 0,
+    val kimariteWins: List<String> = emptyList(),
+    val side: String = "EAST",
+    val rankOrderIndex: Int = 0
+) {
+    val recordDisplay: String get() = "$wins-$losses"
+    val isKachiKoshi: Boolean get() = wins >= 8
 }
 
 @JsonClass(generateAdapter = true)
@@ -64,7 +83,15 @@ data class Tournament(
     val participantIds: List<String> = emptyList(),
     val matchups: List<TournamentMatchup> = emptyList(),
     val fighterFatigue: Map<String, Int> = emptyMap(),
-    val fighterDamage: Map<String, Int> = emptyMap()
+    val fighterDamage: Map<String, Int> = emptyMap(),
+    val isBasho: Boolean = false,
+    val bashoDay: Int = 0,
+    val bashoEntries: List<BashoEntry> = emptyList(),
+    val bashoLog: List<String> = emptyList(),
+    val bashoSchedule: List<BashoScheduledBout> = emptyList(),
+    val bashoPlayoffActive: Boolean = false,
+    val bashoPlayoffBouts: List<BashoScheduledBout> = emptyList(),
+    val bashoYushoTieIds: List<String> = emptyList()
 ) {
     val disciplineEnum: Discipline
         get() = Discipline.entries.firstOrNull { it.name == discipline } ?: Discipline.MMA

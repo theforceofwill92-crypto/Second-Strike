@@ -202,12 +202,13 @@ object MediaHubEngine {
             week = state.promotion.week,
             relatedFighterId = fighterId
         )
-        return state.copy(
+        val withPost = state.copy(
             media = state.media.copy(
                 socialSentiment = (state.media.socialSentiment - 4).coerceIn(15, 100),
                 socialFeed = (listOf(post) + state.media.socialFeed).take(40)
             )
         )
+        return SponsorshipAndBroadcastEngine.recordPedFailure(withPost)
     }
 
     fun sparkRandomCallout(state: GameState, seed: Long = System.currentTimeMillis()): Pair<GameState, String> {
@@ -282,72 +283,12 @@ object MediaHubEngine {
         state.media.rivalries.filter { it.active }.sortedByDescending { it.heat }.take(5)
 
     fun buildPressConference(state: GameState, session: LiveFightNightSession): PressConferenceSession {
-        val bouts = session.simulatedBouts
-        val main = bouts.lastOrNull()
-        val split = bouts.firstOrNull { it.method in listOf(FinishMethod.SPLIT_DEC, FinishMethod.MAJORITY_DEC) } ?: main
-        val loser = main?.let { m -> if (m.winnerId == m.redFighter.id) m.blueFighter else m.redFighter }
-        val winner = main?.let { m -> if (m.winnerId == m.redFighter.id) m.redFighter else m.blueFighter }
-        val crossStar = state.roster.firstOrNull { it.id != winner?.id && it.isChampion && it.primaryDiscipline != winner?.primaryDiscipline }
-
-        val q1 = PressQuestion(
-            id = DynastyEngine.uid("pq"),
-            journalistName = journalists[0].first,
-            outlet = journalists[0].second,
-            topicTag = if (split?.method in listOf(FinishMethod.SPLIT_DEC, FinishMethod.MAJORITY_DEC)) "CONTROVERSIAL DECISION" else "REMATCH DEMAND",
-            questionText = if (split != null && split.method in listOf(FinishMethod.SPLIT_DEC, FinishMethod.MAJORITY_DEC)) {
-                "\"Fans online are furious after ${split.winnerName}'s ${split.method.label}. Are you booking an immediate rematch?\""
-            } else {
-                "\"After tonight's fireworks at ${session.event.title}, does the co-main or main event deserve an instant run-back?\""
-            },
-            relatedFighterId = split?.winnerId,
-            options = listOf(
-                PressOption(DynastyEngine.uid("po"), "PROMOTER_HYPE", "Promoter Hype", "Run it back — double the stakes, headline the next PPV!", -1, 10, 4, 10, "Fans erupted! Next card PPV hype surged +10."),
-                PressOption(DynastyEngine.uid("po"), "DIPLOMATIC", "Diplomatic / Safe", "We respect the judges' cards and will review footage with the commission.", 3, 2, 5, 2, "Commission praised your restraint (+5 Sentiment, +3 Morale)."),
-                PressOption(DynastyEngine.uid("po"), "BRUTAL_HONESTY", "Brutal Honesty", "Never leave it in the judges' hands. Both fighters need to chase finishes.", -4, 6, 1, 8, "Clip went viral! Tough quote spiked hype +6 but ruffled morale.")
-            )
-        )
-
-        val q2 = PressQuestion(
-            id = DynastyEngine.uid("pq"),
-            journalistName = journalists[1].first,
-            outlet = journalists[1].second,
-            topicTag = "CAREER FUTURE",
-            questionText = if (loser != null) {
-                "\"${loser.name} (age ${loser.age}) took heavy damage tonight. Should they step away and consider retirement?\""
-            } else {
-                "\"Several veterans looked a step slower tonight. How aggressively will you cycle younger prospects into main cards?\""
-            },
-            relatedFighterId = loser?.id,
-            options = listOf(
-                PressOption(DynastyEngine.uid("po"), "PROMOTER_HYPE", "Promoter Hype", "Legends never quit early — one more marquee redemption bout awaits!", 6, 6, 2, 4, "Locker room loved the loyalty (+6 Morale, +6 Hype)."),
-                PressOption(DynastyEngine.uid("po"), "DIPLOMATIC", "Diplomatic / Safe", "Health comes first. We'll sit down privately after medical clearances.", 5, 0, 7, 0, "Classy answer won over media & sponsors (+7 Sentiment)."),
-                PressOption(DynastyEngine.uid("po"), "BRUTAL_HONESTY", "Brutal Honesty", "The tape doesn't lie — it might be time to pass the torch to the Feeder Series kids.", -8, 4, -2, 6, "Shocking soundbite rattled veterans (-8 Morale, +4 Buzz).")
-            )
-        )
-
-        val q3 = PressQuestion(
-            id = DynastyEngine.uid("pq"),
-            journalistName = journalists[3].first,
-            outlet = journalists[3].second,
-            topicTag = "SUPER-FIGHT CALLOUT",
-            questionText = if (winner != null && crossStar != null) {
-                "\"${winner.name} just sparked massive buzz calling out ${crossStar.disciplineEnum.shortCode} champ ${crossStar.name}. Will you book that crossover super-fight?\""
-            } else {
-                "\"Are you ready to open the checkbook for a cross-discipline champion vs champion super-fight next quarter?\""
-            },
-            relatedFighterId = winner?.id,
-            options = listOf(
-                PressOption(DynastyEngine.uid("po"), "PROMOTER_HYPE", "Promoter Hype", "CONSIDER IT DONE. Biggest crossover fight in combat sports history!", 5, 12, 6, 14, "Internet broke! Massive +12 Hype & +14 Rivalry Heat."),
-                PressOption(DynastyEngine.uid("po"), "DIPLOMATIC", "Diplomatic / Safe", "If the commission approves a fair ruleset and split, our door is open.", 2, 4, 4, 4, "Measured tease kept negotiations healthy (+4 Hype, +4 Sentiment)."),
-                PressOption(DynastyEngine.uid("po"), "BRUTAL_HONESTY", "Brutal Honesty", "Gimmick fights sell tickets, but real contenders earn the belt in their own lane.", -3, -2, 3, -4, "Purists nodded while casual fans groaned (-2 Hype, +3 Sentiment).")
-            )
-        )
-
+        val selected = PressQuestionBank.selectContextualQuestions(state, session, count = 4)
         return PressConferenceSession(
             id = DynastyEngine.uid("pc"),
             eventTitle = session.event.title,
             week = state.promotion.week,
-            questions = listOf(q1, q2, q3)
+            questions = selected
         )
     }
 
@@ -389,6 +330,9 @@ object MediaHubEngine {
         val updatedState = state.copy(
             events = nextEvents,
             roster = nextRoster,
+            commission = state.commission.copy(
+                transparencyScore = (state.commission.transparencyScore + option.commissionDelta).coerceIn(10, 100)
+            ),
             media = state.media.copy(
                 socialSentiment = (state.media.socialSentiment + option.sentimentDelta).coerceIn(10, 100),
                 hypeMultiplier = (state.media.hypeMultiplier + option.hypeDelta * 0.008).coerceIn(0.8, 1.9),
@@ -409,6 +353,7 @@ object MediaHubEngine {
             totalHypeDelta = session.totalHypeDelta + option.hypeDelta,
             totalSentimentDelta = session.totalSentimentDelta + option.sentimentDelta,
             totalMoraleDelta = session.totalMoraleDelta + option.moraleDelta,
+            totalCommissionDelta = session.totalCommissionDelta + option.commissionDelta,
             lastOutcomeNote = option.outcomeSummary
         )
         return updatedState to updatedSession

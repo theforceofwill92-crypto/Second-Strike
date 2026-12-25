@@ -52,7 +52,7 @@ internal fun BookBoutBottomSheet(
     prefillRedId: String? = null,
     prefillBlueId: String? = null,
     onDismiss: () -> Unit,
-    onConfirm: (redId: String, blueId: String, isTitle: Boolean, slot: BoutSlot, boutDisc: Discipline) -> Unit
+    onConfirm: (redId: String, blueId: String, isTitle: Boolean, slot: BoutSlot, boutDisc: Discipline, resolution: TeammateBookingResolution) -> Unit
 ) {
     val initialDisc = remember(prefillRedId, event.id) {
         prefillRedId?.let { id -> state.roster.firstOrNull { it.id == id }?.disciplineEnum } ?: event.disciplineEnum
@@ -82,6 +82,7 @@ internal fun BookBoutBottomSheet(
     var blueId by remember(boutDisc, genderFilter, weightFilter, prefillBlueId) { mutableStateOf(prefillBlueId?.takeIf { id -> eligible.any { it.id == id } } ?: eligible.getOrNull(1)?.id ?: "") }
     var slot by remember { mutableStateOf(initialSlot) }
     var isTitle by remember { mutableStateOf(initialSlot == BoutSlot.MAIN_EVENT) }
+    var teammateResolution by remember(redId, blueId) { mutableStateOf(TeammateBookingResolution.NONE) }
 
     val redFighter = eligible.firstOrNull { it.id == redId }
     val blueFighter = eligible.firstOrNull { it.id == blueId }
@@ -233,14 +234,52 @@ internal fun BookBoutBottomSheet(
                 Switch(checked = isTitle, onCheckedChange = { isTitle = it }, modifier = Modifier.testTag("title_fight_switch"))
             }
 
+            val isTeammates = remember(state, redId, blueId) {
+                redId.isNotEmpty() && blueId.isNotEmpty() && redId != blueId &&
+                    com.example.domain.engine.GymPoliticsEngine.areTeammates(state, redId, blueId)
+            }
+            if (isTeammates && redFighter != null && blueFighter != null) {
+                val splitBonus = com.example.domain.engine.GymPoliticsEngine.teammateSplitBonusAmount(state, redId, blueId)
+                BroadcastCard(borderColor = Rose500, containerColor = Rose950.copy(alpha = 0.55f)) {
+                    Text("TEAMMATE REFUSAL (${redFighter.gymAffiliation.uppercase()})", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold), color = Rose400)
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        "${redFighter.name} and ${blueFighter.name} refuse to fight their training partner. Choose a resolution to unlock booking:",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Slate200
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        BroadcastFilterChip(
+                            label = "SPLIT +${DynastyEngine.formatMoneyShort(splitBonus)}",
+                            selected = teammateResolution == TeammateBookingResolution.SPLIT_BONUS,
+                            accent = Emerald400,
+                            onClick = { teammateResolution = TeammateBookingResolution.SPLIT_BONUS }
+                        )
+                        BroadcastFilterChip(
+                            label = "BETRAYAL (HEAT 92)",
+                            selected = teammateResolution == TeammateBookingResolution.BETRAYAL,
+                            accent = Rose400,
+                            onClick = { teammateResolution = TeammateBookingResolution.BETRAYAL }
+                        )
+                    }
+                }
+            }
+
+            val canConfirm = redId.isNotEmpty() && blueId.isNotEmpty() && redId != blueId &&
+                (!isTeammates || teammateResolution != TeammateBookingResolution.NONE)
             Button(
-                onClick = { onConfirm(redId, blueId, isTitle, slot, boutDisc) },
-                enabled = redId.isNotEmpty() && blueId.isNotEmpty() && redId != blueId,
+                onClick = { onConfirm(redId, blueId, isTitle, slot, boutDisc, teammateResolution) },
+                enabled = canConfirm,
                 colors = ButtonDefaults.buttonColors(containerColor = Emerald500, contentColor = Slate950),
                 shape = RoundedCornerShape(10.dp),
                 modifier = Modifier.fillMaxWidth().height(50.dp).testTag("confirm_book_bout_button")
             ) {
-                Text("CONFIRM MATCHUP", fontWeight = FontWeight.Bold)
+                Text(
+                    if (isTeammates && teammateResolution == TeammateBookingResolution.NONE) "RESOLVE TEAMMATE CONFLICT"
+                    else "CONFIRM MATCHUP",
+                    fontWeight = FontWeight.Bold
+                )
             }
         }
     }

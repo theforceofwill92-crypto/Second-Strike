@@ -32,6 +32,9 @@ fun disciplineAccent(discipline: Discipline): Color = when (discipline) {
     Discipline.KICKBOXING -> Amber400
     Discipline.GRAPPLING -> Emerald400
     Discipline.WRESTLING -> Violet400
+    Discipline.BARE_KNUCKLE -> Orange400
+    Discipline.SUMO -> Cyan400
+    Discipline.COMBAT_SAMBO -> Teal400
 }
 
 fun disciplineContainer(discipline: Discipline): Color = when (discipline) {
@@ -40,6 +43,9 @@ fun disciplineContainer(discipline: Discipline): Color = when (discipline) {
     Discipline.KICKBOXING -> Amber950
     Discipline.GRAPPLING -> Emerald950
     Discipline.WRESTLING -> Violet950
+    Discipline.BARE_KNUCKLE -> Orange950
+    Discipline.SUMO -> Cyan950
+    Discipline.COMBAT_SAMBO -> Teal950
 }
 
 @DrawableRes
@@ -49,6 +55,9 @@ fun disciplineBannerRes(discipline: Discipline): Int = when (discipline) {
     Discipline.KICKBOXING -> R.drawable.img_arena_boxing
     Discipline.GRAPPLING -> R.drawable.img_belt_gold
     Discipline.WRESTLING -> R.drawable.img_belt_gold
+    Discipline.BARE_KNUCKLE -> R.drawable.img_arena_boxing
+    Discipline.SUMO -> R.drawable.img_belt_gold
+    Discipline.COMBAT_SAMBO -> R.drawable.img_arena_mma
 }
 
 @Composable

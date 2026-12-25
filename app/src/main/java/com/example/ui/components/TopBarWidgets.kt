@@ -251,6 +251,7 @@ private fun tabIcon(tab: DynastyTab, selected: Boolean) = when (tab) {
     DynastyTab.TOURNAMENTS -> Icons.Filled.AccountTree
     DynastyTab.SANDLOT -> if (selected) Icons.Filled.Whatshot else Icons.Outlined.Whatshot
     DynastyTab.INSTITUTE -> if (selected) Icons.Filled.Business else Icons.Outlined.Business
+    DynastyTab.GYMS -> Icons.Filled.FitnessCenter
     DynastyTab.MEDIA -> if (selected) Icons.Filled.Forum else Icons.Outlined.Forum
     DynastyTab.FEEDER -> if (selected) Icons.Filled.Radar else Icons.Outlined.Radar
     DynastyTab.COMMISSION -> if (selected) Icons.Filled.Gavel else Icons.Outlined.Gavel

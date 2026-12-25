@@ -87,25 +87,11 @@ fun PressConferenceModal(
                         Spacer(Modifier.height(4.dp))
                         Text(conference.lastOutcomeNote, style = MaterialTheme.typography.bodyMedium, color = Slate50)
                     }
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        KpiTile(
-                            "Next PPV Hype",
-                            "${if (conference.totalHypeDelta >= 0) "+" else ""}${conference.totalHypeDelta}",
-                            if (conference.totalHypeDelta >= 0) Amber400 else Rose400,
-                            modifier = Modifier.weight(1f)
-                        )
-                        KpiTile(
-                            "Fan Sentiment",
-                            "${if (conference.totalSentimentDelta >= 0) "+" else ""}${conference.totalSentimentDelta}%",
-                            if (conference.totalSentimentDelta >= 0) Emerald400 else Rose400,
-                            modifier = Modifier.weight(1f)
-                        )
-                        KpiTile(
-                            "Morale",
-                            "${if (conference.totalMoraleDelta >= 0) "+" else ""}${conference.totalMoraleDelta}",
-                            if (conference.totalMoraleDelta >= 0) Sky400 else Rose400,
-                            modifier = Modifier.weight(1f)
-                        )
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        KpiTile("Hype", fmtDelta(conference.totalHypeDelta), if (conference.totalHypeDelta >= 0) Amber400 else Rose400, modifier = Modifier.weight(1f))
+                        KpiTile("Sent", "${fmtDelta(conference.totalSentimentDelta)}%", if (conference.totalSentimentDelta >= 0) Emerald400 else Rose400, modifier = Modifier.weight(1f))
+                        KpiTile("Mor", fmtDelta(conference.totalMoraleDelta), if (conference.totalMoraleDelta >= 0) Sky400 else Rose400, modifier = Modifier.weight(1f))
+                        KpiTile("Comm", fmtDelta(conference.totalCommissionDelta), if (conference.totalCommissionDelta >= 0) Cyan400 else Rose400, modifier = Modifier.weight(1f))
                     }
                     Button(
                         onClick = onDismiss,
@@ -165,8 +151,8 @@ fun PressConferenceModal(
                                 ) {
                                     Text(opt.toneLabel.uppercase(), style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold), color = accent)
                                     Text(
-                                        "Hype ${fmtDelta(opt.hypeDelta)} • Sent ${fmtDelta(opt.sentimentDelta)} • Mor ${fmtDelta(opt.moraleDelta)}",
-                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                        "Hype ${fmtDelta(opt.hypeDelta)} • Sent ${fmtDelta(opt.sentimentDelta)} • Mor ${fmtDelta(opt.moraleDelta)} • Comm ${fmtDelta(opt.commissionDelta)}",
+                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
                                         color = Slate200
                                     )
                                 }

@@ -40,6 +40,9 @@ data class FighterAttributes(
         Discipline.KICKBOXING -> (striking * 0.25 + clinch * 0.14 + power * 0.15 + speed * 0.14 + cardio * 0.11 + chin * 0.08 + heart * 0.06 + fightIq * 0.07).toInt()
         Discipline.GRAPPLING -> (grappling * 0.34 + wrestling * 0.20 + clinch * 0.10 + cardio * 0.14 + fightIq * 0.12 + heart * 0.06 + speed * 0.04).toInt()
         Discipline.WRESTLING -> (wrestling * 0.38 + clinch * 0.22 + cardio * 0.16 + speed * 0.10 + heart * 0.08 + fightIq * 0.06).toInt()
+        Discipline.BARE_KNUCKLE -> (striking * 0.25 + power * 0.19 + clinch * 0.14 + chin * 0.13 + heart * 0.11 + speed * 0.10 + cardio * 0.08).toInt()
+        Discipline.SUMO -> (clinch * 0.32 + wrestling * 0.28 + power * 0.16 + heart * 0.14 + fightIq * 0.10).toInt()
+        Discipline.COMBAT_SAMBO -> (wrestling * 0.20 + grappling * 0.18 + striking * 0.18 + clinch * 0.14 + power * 0.10 + cardio * 0.08 + heart * 0.06 + fightIq * 0.06).toInt()
     }.coerceIn(48, 99)
 }
 
@@ -91,7 +94,9 @@ data class Fighter(
     val peakStarPower: Int = 0,
     val careerTitleDefenses: Int = 0,
     val gender: String = "Men",
-    val gymAffiliation: String = ""
+    val gymAffiliation: String = "",
+    val bodyWeightLbs: Int = 0,
+    val sumoRank: SumoRank? = null
 ) {
     val disciplineEnum: Discipline get() = Discipline.entries.firstOrNull { it.name == primaryDiscipline } ?: Discipline.MMA
     val secondaryDisciplineEnum: Discipline? get() = secondaryDiscipline?.let { code -> Discipline.entries.firstOrNull { it.name == code } }
@@ -438,5 +443,7 @@ data class GameState(
     val feederLeague: FeederLeagueState = FeederLeagueState(),
     val rankingLedger: RankingLedger = RankingLedger(),
     val tournaments: List<Tournament> = emptyList(),
-    val performanceInstitute: PerformanceInstituteState = PerformanceInstituteState()
+    val performanceInstitute: PerformanceInstituteState = PerformanceInstituteState(),
+    val gyms: List<GymCamp> = emptyList(),
+    val recurringDeals: RecurringDealsState = RecurringDealsState()
 )

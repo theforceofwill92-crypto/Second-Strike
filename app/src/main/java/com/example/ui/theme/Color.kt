@@ -32,3 +32,12 @@ val Sky950 = Color(0xFF082F49)
 
 val Violet400 = Color(0xFFA78BFA)
 val Violet950 = Color(0xFF2E1065)
+
+val Orange400 = Color(0xFFFB923C)
+val Orange950 = Color(0xFF431407)
+
+val Teal400 = Color(0xFF2DD4BF)
+val Teal950 = Color(0xFF042F2E)
+
+val Cyan400 = Color(0xFF22D3EE)
+val Cyan950 = Color(0xFF083344)

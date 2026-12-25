@@ -34,12 +34,13 @@ internal fun ContractNegotiationSheet(
     fighter: Fighter,
     currentContract: Contract?,
     cashBalance: Long,
+    demandMultiplier: Double = 1.0,
     onDismiss: () -> Unit,
     onDealAccepted: (isFreeAgent: Boolean, offer: NegotiationOffer) -> Unit,
     onWalkAway: () -> Unit
 ) {
-    var session by remember(fighter.id) {
-        mutableStateOf(ContractNegotiationEngine.createSession(fighter, currentContract))
+    var session by remember(fighter.id, demandMultiplier) {
+        mutableStateOf(ContractNegotiationEngine.createSession(fighter, currentContract, demandMultiplier))
     }
     var draftOffer by remember(fighter.id) { mutableStateOf(session.offer) }
 

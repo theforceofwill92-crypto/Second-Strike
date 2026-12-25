@@ -14,7 +14,7 @@ object AutomatedRankingEngine {
 
     private const val INACTIVITY_THRESHOLD_WEEKS = 26 // ~182 days (> 180 in-game days)
     private const val INACTIVITY_DECAY_FACTOR = 0.97  // -3% decay
-    private val finishMethods = setOf("KO", "TKO", "SUBMISSION", "DOCTOR_STOP", "TECH_FALL", "PINFALL")
+    private val finishMethods = setOf("KO", "TKO", "SUBMISSION", "DOCTOR_STOP", "TECH_FALL", "PINFALL", "RING_OUT", "TOUCH_DOWN", "TOTAL_VICTORY")
 
     fun initialPointsFor(f: Fighter): Double = when {
         f.isChampion || f.ranking == 0 -> 1460.0 + f.overall * 2.5

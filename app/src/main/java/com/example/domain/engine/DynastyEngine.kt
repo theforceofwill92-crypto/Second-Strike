@@ -23,9 +23,10 @@ object DynastyEngine {
         blueFighterId: String,
         isTitleFight: Boolean,
         slot: BoutSlot,
-        boutDiscipline: Discipline? = null
+        boutDiscipline: Discipline? = null,
+        teammateResolution: TeammateBookingResolution = TeammateBookingResolution.NONE
     ): Pair<GameState, String> =
-        MatchmakingEngine.bookBout(state, eventId, redFighterId, blueFighterId, isTitleFight, slot, boutDiscipline)
+        MatchmakingEngine.bookBout(state, eventId, redFighterId, blueFighterId, isTitleFight, slot, boutDiscipline, teammateResolution)
 
     fun moveBoutSlot(state: GameState, eventId: String, boutId: String, newSlot: BoutSlot): Pair<GameState, String> =
         MatchmakingEngine.moveBoutSlot(state, eventId, boutId, newSlot)

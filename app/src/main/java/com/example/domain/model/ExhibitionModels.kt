@@ -4,7 +4,8 @@ enum class SandlotArena(val label: String, val surfaceNote: String) {
     CAGE("Cage", "Fenced octagon cage"),
     BOXING_RING("Boxing Ring", "4-rope squared circle"),
     OPEN_MAT("Open Mat", "Boundary-free competition mat"),
-    PIT("The Pit", "Sloped karate-style fighting pit")
+    PIT("The Pit", "Sloped karate-style fighting pit"),
+    DOHYO("Clay Dohyo", "Raised straw-bounded sumo ring")
 }
 
 enum class GloveSize(val label: String, val shortLabel: String, val damageMult: Double, val cutMult: Double) {
@@ -27,6 +28,7 @@ enum class SandlotPreset(val label: String) {
     MIXED_RULES("Mixed-Rules"),
     SUBMISSION_ONLY("Sub-Only"),
     NO_TIME_LIMIT("No-Time-Limit"),
+    COMBAT_SAMBO("Combat Sambo"),
     CUSTOM("Custom")
 }
 
@@ -94,6 +96,13 @@ data class CustomRulesetConfig(
                 allowPunches = true, allowKicks = true, allowElbows = true, allowKnees = true,
                 allowSoccerKicks = true, allowTakedowns = true, allowGroundStrikes = true,
                 allowSubmissions = true, allowStandUps = false, scoringMode = SandlotScoring.FINISH_ONLY
+            )
+            SandlotPreset.COMBAT_SAMBO -> CustomRulesetConfig(
+                preset = preset, arena = SandlotArena.OPEN_MAT, gloveSize = GloveSize.OZ_4,
+                rounds = 2, noTimeLimit = false, roundMinutes = 5, alternatingRules = false,
+                allowPunches = true, allowKicks = true, allowElbows = false, allowKnees = true,
+                allowSoccerKicks = false, allowTakedowns = true, allowGroundStrikes = true,
+                allowSubmissions = true, allowStandUps = true, scoringMode = SandlotScoring.POINTS_ONLY
             )
             SandlotPreset.CUSTOM -> CustomRulesetConfig(preset = SandlotPreset.CUSTOM)
         }

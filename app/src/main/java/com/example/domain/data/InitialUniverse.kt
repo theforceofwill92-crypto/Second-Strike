@@ -144,8 +144,8 @@ object InitialUniverse {
             )
         )
 
-        return GameState(
-            schemaVersion = 5,
+        val baseState = GameState(
+            schemaVersion = 6,
             promotion = promotion,
             roster = roster,
             divisions = divisions,
@@ -156,6 +156,11 @@ object InitialUniverse {
             finances = finances,
             crises = crises,
             history = history
+        )
+        return com.example.domain.engine.SumoBanzukeEngine.ensureBanzukeInitialized(
+            com.example.domain.engine.GymPoliticsEngine.ensureGymsInitialized(
+                NewDisciplinesRosterPack.ensureNewDisciplinesRoster(baseState)
+            )
         )
     }
 

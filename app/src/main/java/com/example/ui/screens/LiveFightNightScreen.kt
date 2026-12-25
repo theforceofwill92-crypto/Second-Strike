@@ -140,7 +140,12 @@ fun LiveFightNightScreen(
                                     StatusBadge(discipline.shortCode, accent, Slate950)
                                     if (simBout.bout.isTitleFight) StatusBadge("TITLE", Amber400, Amber950)
                                 }
-                                Text("${simBout.bout.rounds}×${simBout.bout.roundMinutes}m", style = MaterialTheme.typography.labelMedium, color = Slate400)
+                                Text(
+                                    if (discipline == Discipline.SUMO) "OPENWEIGHT • NO CLOCK"
+                                    else "${simBout.bout.rounds}×${simBout.bout.roundMinutes}m",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = Slate400
+                                )
                             }
                             Spacer(Modifier.height(10.dp))
                             Row(
@@ -157,8 +162,9 @@ fun LiveFightNightScreen(
                                     Text(
                                         text = when {
                                             session.isBoutFinished -> "FINAL"
-                                            session.currentRoundIndex < 0 -> "WALKOUT"
+                                            session.currentRoundIndex < 0 -> if (discipline == Discipline.SUMO) "TACHIAI" else "WALKOUT"
                                             discipline == Discipline.WRESTLING -> "P${session.currentRoundIndex + 1}"
+                                            discipline == Discipline.SUMO -> "BURST"
                                             else -> "RD ${session.currentRoundIndex + 1}"
                                         },
                                         style = MaterialTheme.typography.headlineSmall.copy(fontFamily = MonoFontFamily, fontSize = 15.sp),
@@ -196,8 +202,10 @@ fun LiveFightNightScreen(
                                 Text(discipline.arenaType.uppercase(), style = MaterialTheme.typography.labelSmall, color = Slate400)
                                 Text(
                                     text = when {
+                                        session.isBoutFinished && discipline == Discipline.SUMO -> "${simBout.method.label} • DOHYO ${simBout.finishClock}"
                                         session.isBoutFinished -> "${simBout.method.label} • ${if (discipline == Discipline.WRESTLING) "P" else "R"}${simBout.finishRound} ${simBout.finishClock}"
                                         activeRound != null && discipline == Discipline.WRESTLING -> "PERIOD ${activeRound.roundNumber} • ${visibleRounds.sumOf { it.redPoints }}-${visibleRounds.sumOf { it.bluePoints }}"
+                                        activeRound != null && discipline == Discipline.SUMO -> "NO CLOCK • TACHIAI CLASH"
                                         activeRound != null -> "ROUND ${activeRound.roundNumber} IN PROGRESS"
                                         else -> "RULES: ${discipline.allowedTechniques.uppercase().take(32)}"
                                     },
@@ -285,23 +293,24 @@ fun LiveFightNightScreen(
                                 }
                                 Spacer(Modifier.height(8.dp))
                                 if (!showRoundTable) {
-                                    val isMatOnly = discipline == Discipline.GRAPPLING || discipline == Discipline.WRESTLING
+                                    val isMatOnly = discipline == Discipline.GRAPPLING || discipline == Discipline.WRESTLING || discipline == Discipline.SUMO
+                                    val hasGrapple = discipline == Discipline.MMA || discipline == Discipline.COMBAT_SAMBO || isMatOnly
                                     if (!isMatOnly) {
                                         TelemetryDuelBar("SIG STRIKES", visibleRounds.sumOf { it.redSigStrikes }, visibleRounds.sumOf { it.blueSigStrikes })
                                         Spacer(Modifier.height(8.dp))
                                         TelemetryDuelBar("KNOCKDOWNS", visibleRounds.sumOf { it.redKnockdowns }, visibleRounds.sumOf { it.blueKnockdowns })
                                     }
-                                    if (discipline == Discipline.MMA || isMatOnly) {
-                                        if (discipline == Discipline.MMA) Spacer(Modifier.height(8.dp))
-                                        TelemetryDuelBar("TAKEDOWNS", visibleRounds.sumOf { it.redTakedowns }, visibleRounds.sumOf { it.blueTakedowns })
+                                    if (hasGrapple) {
+                                        if (!isMatOnly) Spacer(Modifier.height(8.dp))
+                                        TelemetryDuelBar(if (discipline == Discipline.SUMO) "BELT PUSHES" else "TAKEDOWNS", visibleRounds.sumOf { it.redTakedowns }, visibleRounds.sumOf { it.blueTakedowns })
                                         Spacer(Modifier.height(8.dp))
                                         TelemetryDuelBar("CONTROL (S)", visibleRounds.sumOf { it.redControlSeconds }, visibleRounds.sumOf { it.blueControlSeconds })
-                                        if (discipline != Discipline.WRESTLING) {
+                                        if (discipline != Discipline.WRESTLING && discipline != Discipline.SUMO) {
                                             Spacer(Modifier.height(8.dp))
                                             TelemetryDuelBar("SUB ATTEMPTS", visibleRounds.sumOf { it.redSubAttempts }, visibleRounds.sumOf { it.blueSubAttempts })
                                         }
                                     }
-                                    if (isMatOnly) {
+                                    if (isMatOnly || discipline == Discipline.COMBAT_SAMBO) {
                                         Spacer(Modifier.height(8.dp))
                                         TelemetryDuelBar(if (discipline == Discipline.WRESTLING) "TECH POINTS" else "POINTS", visibleRounds.sumOf { it.redPoints }, visibleRounds.sumOf { it.bluePoints })
                                     }
@@ -323,14 +332,14 @@ fun LiveFightNightScreen(
                     items(allComments) { line ->
                         val tagColor = when (line.tag) {
                             "FINISH" -> Emerald400
-                            "KNOCKDOWN", "DOCTOR", "EXPOSURE" -> Amber400
-                            "SUB", "PUSHOUT" -> Rose400
-                            "TAKEDOWN", "REVERSAL" -> Violet400
+                            "KNOCKDOWN", "DOCTOR", "EXPOSURE", "TACHIAI" -> Amber400
+                            "SUB", "PUSHOUT", "SAVE" -> Rose400
+                            "TAKEDOWN", "REVERSAL", "THROW" -> Teal400
                             else -> Sky400
                         }
-                        BroadcastCard(borderColor = if (line.tag in listOf("FINISH", "KNOCKDOWN", "DOCTOR", "SUB", "EXPOSURE")) tagColor else Slate800) {
+                        BroadcastCard(borderColor = if (line.tag in listOf("FINISH", "KNOCKDOWN", "DOCTOR", "SUB", "EXPOSURE", "TACHIAI", "THROW")) tagColor else Slate800) {
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                StatusBadge("${if (discipline == Discipline.WRESTLING) "P" else "R"}${line.round} ${line.clock}", Slate200, Slate800)
+                                StatusBadge("${if (discipline == Discipline.WRESTLING) "P" else if (discipline == Discipline.SUMO) "B" else "R"}${line.round} ${line.clock}", Slate200, Slate800)
                                 StatusBadge(line.tag, tagColor, Slate950)
                             }
                             Spacer(Modifier.height(5.dp))

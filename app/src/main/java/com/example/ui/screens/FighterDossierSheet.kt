@@ -265,26 +265,35 @@ internal fun FighterDossierSheet(
                 }
             }
 
-            if (fighter.disciplineEnum == com.example.domain.model.Discipline.WRESTLING && fighter.statusEnum != FighterStatus.RETIRED) {
-                BroadcastCard(borderColor = Violet400.copy(alpha = 0.65f), containerColor = Violet950.copy(alpha = 0.45f)) {
+            val canTransitionToMma = fighter.disciplineEnum == com.example.domain.model.Discipline.WRESTLING ||
+                fighter.disciplineEnum == com.example.domain.model.Discipline.COMBAT_SAMBO
+            if (canTransitionToMma && fighter.statusEnum != FighterStatus.RETIRED) {
+                val isSambo = fighter.disciplineEnum == com.example.domain.model.Discipline.COMBAT_SAMBO
+                val accent = if (isSambo) Teal400 else Violet400
+                val container = if (isSambo) Teal950 else Violet950
+                BroadcastCard(borderColor = accent.copy(alpha = 0.65f), containerColor = container.copy(alpha = 0.45f)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("CROSS-DISCIPLINE PIPELINE", style = MaterialTheme.typography.labelSmall, color = Violet400)
-                        StatusBadge("WRE → MMA", Violet400, Slate950)
+                        Text("CROSS-DISCIPLINE PIPELINE", style = MaterialTheme.typography.labelSmall, color = accent)
+                        StatusBadge(if (isSambo) "SMBO → MMA" else "WRE → MMA", accent, Slate950)
                     }
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        "Move ${fighter.name} into the matching MMA division while keeping elite wrestling (${fighter.attributes.wrestling}) and clinch (${fighter.attributes.clinch}) ratings intact.",
+                        if (isSambo) {
+                            "Transition ${fighter.name} from Combat Sambo into the matching MMA division while retaining kurtka throw grappling (${fighter.attributes.grappling}) and ground-strike power (${fighter.attributes.power})."
+                        } else {
+                            "Move ${fighter.name} into the matching MMA division while keeping elite wrestling (${fighter.attributes.wrestling}) and clinch (${fighter.attributes.clinch}) ratings intact."
+                        },
                         style = MaterialTheme.typography.bodyMedium,
                         color = Slate200
                     )
                     Spacer(Modifier.height(10.dp))
                     Button(
                         onClick = onTransitionToMma,
-                        colors = ButtonDefaults.buttonColors(containerColor = Violet400, contentColor = Slate950),
+                        colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = Slate950),
                         shape = RoundedCornerShape(10.dp),
                         modifier = Modifier.fillMaxWidth().height(48.dp).testTag("transition_to_mma_button")
                     ) {

@@ -94,7 +94,19 @@ internal object FightJudgesAndOdds {
                 val doc = (if (worstCut > 20) (worstCut - 16) * 0.55 else 3.0).times(refFactor).roundToInt().coerceIn(2, 38)
                 FinishProbabilities(koTkoPct = ko, submissionPct = sub, doctorStopPct = doc)
             }
-            Discipline.WRESTLING -> FinishProbabilities(koTkoPct = 0, submissionPct = 0, doctorStopPct = 0)
+            Discipline.WRESTLING, Discipline.SUMO -> FinishProbabilities(koTkoPct = 0, submissionPct = 0, doctorStopPct = 0)
+            Discipline.BARE_KNUCKLE -> {
+                val powerEdge = (max(red.attributes.power, blue.attributes.power) - minOf(red.attributes.chin, blue.attributes.chin)) * 0.30
+                val ko = (18.0 + healthDanger * 1.15 + avgFatigueBoost * 0.7 + powerEdge).times(refFactor).roundToInt().coerceIn(10, 88)
+                val doc = (if (worstCut > 14) (worstCut - 10) * 1.1 else 8.0).times(refFactor).roundToInt().coerceIn(6, 62)
+                FinishProbabilities(koTkoPct = ko, submissionPct = 0, doctorStopPct = doc)
+            }
+            Discipline.COMBAT_SAMBO -> {
+                val ko = (14.0 + healthDanger + avgFatigueBoost * 0.6).times(refFactor).roundToInt().coerceIn(8, 76)
+                val sub = (18.0 + avgFatigueBoost * 0.7).roundToInt().coerceIn(10, 68)
+                val doc = (if (worstCut > 24) (worstCut - 18) * 0.5 else 3.0).times(refFactor).roundToInt().coerceIn(2, 34)
+                FinishProbabilities(koTkoPct = ko, submissionPct = sub, doctorStopPct = doc)
+            }
         }
     }
 
@@ -104,7 +116,7 @@ internal object FightJudgesAndOdds {
         m: RoundScoringMetrics,
         rng: Random
     ): Pair<Int, Int> {
-        if (discipline == Discipline.GRAPPLING || discipline == Discipline.WRESTLING) {
+        if (discipline in setOf(Discipline.GRAPPLING, Discipline.WRESTLING, Discipline.SUMO, Discipline.COMBAT_SAMBO)) {
             return when {
                 m.redPoints > m.bluePoints -> 10 to 9
                 m.bluePoints > m.redPoints -> 9 to 10

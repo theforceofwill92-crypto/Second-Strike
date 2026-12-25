@@ -20,6 +20,7 @@ enum class DynastyTab(val label: String) {
     TOURNAMENTS("Grand Prix"),
     SANDLOT("Sandlot"),
     INSTITUTE("Facilities"),
+    GYMS("Gyms"),
     MEDIA("Media Hub"),
     FEEDER("Feeder Series"),
     COMMISSION("Commission Desk"),
@@ -51,6 +52,7 @@ data class CombatUiState(
     val saveSlots: List<SaveSlotSummary> = emptyList(),
     val activeSlotId: String = "slot_1",
     val showSandboxDrawer: Boolean = false,
+    val disciplineAuditReport: com.example.domain.engine.DisciplineAuditReport? = null,
     val inspectFighterId: String? = null,
     val toastMessage: String? = null
 )

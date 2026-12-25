@@ -40,8 +40,8 @@ object CareerProgressionEngine {
     fun applyPostFightGrowth(fighter: Fighter, isWin: Boolean): Fighter {
         if (!isWin || fighter.age > 26 || fighter.overall >= fighter.effectivePotential) return fighter
         val attr = fighter.attributes
-        val isWrestler = fighter.disciplineEnum == Discipline.WRESTLING
-        val isGrappler = fighter.disciplineEnum == Discipline.GRAPPLING
+        val isWrestler = fighter.disciplineEnum == Discipline.WRESTLING || fighter.disciplineEnum == Discipline.SUMO
+        val isGrappler = fighter.disciplineEnum == Discipline.GRAPPLING || fighter.disciplineEnum == Discipline.COMBAT_SAMBO
         val newAttr = when {
             isWrestler -> attr.copy(wrestling = (attr.wrestling + 1).coerceAtMost(98), clinch = (attr.clinch + 1).coerceAtMost(98))
             isGrappler -> attr.copy(grappling = (attr.grappling + 1).coerceAtMost(98), fightIq = (attr.fightIq + 1).coerceAtMost(96))

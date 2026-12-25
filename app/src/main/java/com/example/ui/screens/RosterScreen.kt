@@ -165,7 +165,14 @@ fun RosterScreen(
 
         when (selectedSection) {
             0 -> {
-                if (divisionViews.isEmpty()) {
+                if (discFilter == Discipline.SUMO.name) {
+                    item(key = "sumo_banzuke") {
+                        SumoBanzukeSheet(
+                            roster = state.roster,
+                            onInspectFighter = { onInspectFighter(it) }
+                        )
+                    }
+                } else if (divisionViews.isEmpty()) {
                     item {
                         EmptyBroadcastState(
                             icon = Icons.Filled.Info,
@@ -266,6 +273,7 @@ fun RosterScreen(
             fighter = negotiatingFighter,
             currentContract = state.contracts.firstOrNull { it.fighterId == negotiatingFighter.id },
             cashBalance = state.finances.cashBalance,
+            demandMultiplier = com.example.domain.engine.GymPoliticsEngine.contractDemandMultiplier(state, negotiatingFighter),
             onDismiss = { negotiatingFighterId = null },
             onDealAccepted = { isFreeAgent, offer ->
                 onFinalizeContract(negotiatingFighter.id, isFreeAgent, offer)

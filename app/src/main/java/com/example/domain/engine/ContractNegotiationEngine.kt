@@ -55,7 +55,7 @@ object ContractNegotiationEngine {
         "Hana Watanabe", "Liam Gallagher", "Rafael Mendes", "Victor Sterling"
     )
 
-    fun createSession(fighter: Fighter, currentContract: Contract?): NegotiationSession {
+    fun createSession(fighter: Fighter, currentContract: Contract?, demandMultiplier: Double = 1.0): NegotiationSession {
         val isFreeAgent = currentContract == null || fighter.statusEnum == FighterStatus.FREE_AGENT
         val manager = managerNames[abs(fighter.id.hashCode()) % managerNames.size]
         val hasCrossover = fighter.secondaryDiscipline != null
@@ -72,7 +72,7 @@ object ContractNegotiationEngine {
         val baselineShow = currentContract?.showPurse
             ?: (((55_000L + fighter.overall * 1_200L + fighter.starPower * 900L) / 10_000L) * 10_000L)
         val champBump = if (fighter.isChampion && isFreeAgent) 1.25 else if (fighter.isChampion) 1.12 else 1.08
-        val targetShow = roundToStep((baselineShow * champBump).toLong(), 10_000L).coerceAtLeast(40_000L)
+        val targetShow = roundToStep((baselineShow * champBump * demandMultiplier).toLong(), 10_000L).coerceAtLeast(40_000L)
         val baseWin = currentContract?.winBonus ?: roundToStep((targetShow * 0.60).toLong(), 10_000L)
         val targetWin = roundToStep((baseWin * if (fighter.isChampion) 1.1 else 1.05).toLong(), 10_000L).coerceAtLeast(20_000L)
         val targetPpv = when {

@@ -121,6 +121,8 @@ fun CombatModalsHost(
             onMaxMorale = viewModel::sandboxMaxMorale,
             onAdvance30Days = viewModel::sandboxAdvance30Days,
             onRunYearEnd = viewModel::sandboxRunYearEnd,
+            auditReport = uiState.disciplineAuditReport,
+            onRunDisciplineAudit = viewModel::sandboxRunDisciplineAudit,
             onExportJson = onExportJson,
             onImportJson = onImportJson
         )

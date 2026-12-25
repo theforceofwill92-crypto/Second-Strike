@@ -58,9 +58,12 @@ object NewgenProspectGenerator {
             "10th Planet HQ", "Checkmat Santos", "Renzo Gracie Academy", "Art of Jiu-Jitsu"
         ),
         Discipline.WRESTLING to listOf(
-            "Penn State RTC", "Iowa Hawkeye WC", "Dagestan Olympic Center", "Oklahoma State WC",
+            "Penn State RTC", "Iowa Freestyle RTC", "Dagestan Mountain Wrestling", "Oklahoma State WC",
             "Vladikavkaz Mat Club", "Ohio RTC", "Nippon Sport Science WC", "Spartak Wrestling Club"
-        )
+        ),
+        Discipline.BARE_KNUCKLE to listOf("Kronk Boxing Gym", "Chute Boxe", "Amsterdam Kickboxing Club", "American Top Team"),
+        Discipline.SUMO to listOf("Ryogoku Heyas", "City Kickboxing", "Iowa Freestyle RTC"),
+        Discipline.COMBAT_SAMBO to listOf("Dagestan Mountain Wrestling", "Sambo-70 Moscow", "Khabarovsk Kurtka Club")
     )
 
     const val ANNUAL_NEWGEN_COUNT = 16
@@ -72,16 +75,16 @@ object NewgenProspectGenerator {
         rng: Random
     ): Pair<List<Fighter>, List<NewgenProspectSummary>> {
         val usedNames = existingRoster.map { it.name }.toMutableSet()
-        val discs = Discipline.entries // 5 disciplines: MMA, BOXING, KICKBOXING, GRAPPLING, WRESTLING
+        val discs = Discipline.entries // All 8 disciplines
         val extraDiscIdx = newYear % discs.size
 
-        // Build 16 discipline slots: 3 per discipline + 1 rotating bonus slot
+        // Build 16 discipline slots guaranteeing every discipline receives 2 prospects each year
         val discSlots = mutableListOf<Discipline>()
-        discs.forEachIndexed { idx, disc ->
-            val count = if (idx == extraDiscIdx) 4 else 3
-            repeat(count) { discSlots += disc }
+        discs.forEach { disc ->
+            repeat(2) { discSlots += disc }
         }
         discSlots.shuffle(rng)
+        if (extraDiscIdx < 0) discSlots += discs.first()
 
         // Track active fighter counts per division so thinner weight classes are prioritized first
         val divPopulation = state.divisions.associate { div ->
@@ -132,23 +135,24 @@ object NewgenProspectGenerator {
 
             val base = (ceiling - rng.nextInt(14, 23)).coerceIn(58, 79)
             val strBoost = when (disc) {
-                Discipline.BOXING, Discipline.KICKBOXING -> 9
-                Discipline.GRAPPLING, Discipline.WRESTLING -> -9
-                Discipline.MMA -> 2
+                Discipline.BOXING, Discipline.KICKBOXING, Discipline.BARE_KNUCKLE -> 9
+                Discipline.GRAPPLING, Discipline.WRESTLING, Discipline.SUMO -> -9
+                Discipline.MMA, Discipline.COMBAT_SAMBO -> 3
             }
             val grpBoost = when (disc) {
-                Discipline.GRAPPLING -> 14
-                Discipline.BOXING -> -12
+                Discipline.GRAPPLING, Discipline.COMBAT_SAMBO -> 12
+                Discipline.BOXING, Discipline.BARE_KNUCKLE -> -12
                 Discipline.KICKBOXING -> -6
                 Discipline.MMA -> 3
-                Discipline.WRESTLING -> 5
+                Discipline.WRESTLING, Discipline.SUMO -> 5
             }
             val wreBoost = when (disc) {
-                Discipline.WRESTLING -> 15
+                Discipline.WRESTLING, Discipline.SUMO -> 15
+                Discipline.COMBAT_SAMBO -> 11
                 Discipline.MMA, Discipline.GRAPPLING -> 5
-                else -> -7
+                Discipline.BOXING, Discipline.KICKBOXING, Discipline.BARE_KNUCKLE -> -7
             }
-            val cliBoost = if (disc == Discipline.WRESTLING || disc == Discipline.KICKBOXING) 6 else 0
+            val cliBoost = if (disc in listOf(Discipline.WRESTLING, Discipline.KICKBOXING, Discipline.SUMO, Discipline.BARE_KNUCKLE, Discipline.COMBAT_SAMBO)) 7 else 0
 
             val striking = (base + strBoost + rng.nextInt(-3, 6)).coerceIn(48, 86)
             val grappling = (base + grpBoost + rng.nextInt(-3, 6)).coerceIn(46, 86)
@@ -212,7 +216,8 @@ object NewgenProspectGenerator {
                 potentialCeiling = ceiling,
                 peakStarPower = starPower,
                 gender = gender,
-                gymAffiliation = gym
+                gymAffiliation = gym,
+                bodyWeightLbs = if (disc == Discipline.SUMO) rng.nextInt(325, 435) else 0
             )
             fighters += fighter
             summaries += NewgenProspectSummary(
@@ -236,10 +241,11 @@ object NewgenProspectGenerator {
 
     private fun pickArchetype(disc: Discipline, rng: Random): Archetype = Archetype.entries.filter {
         when (disc) {
-            Discipline.BOXING -> it in listOf(Archetype.PRESSURE_BOXER, Archetype.COUNTER_STRIKER, Archetype.KNOCKOUT_ARTIST)
+            Discipline.BOXING, Discipline.BARE_KNUCKLE -> it in listOf(Archetype.PRESSURE_BOXER, Archetype.COUNTER_STRIKER, Archetype.KNOCKOUT_ARTIST)
             Discipline.KICKBOXING -> it in listOf(Archetype.DUTCH_KICKBOXER, Archetype.KNOCKOUT_ARTIST, Archetype.COUNTER_STRIKER)
             Discipline.GRAPPLING -> it in listOf(Archetype.BJJ_WIZARD, Archetype.LEG_LOCK_SPECIALIST, Archetype.DAGESTANI_WRESTLER)
-            Discipline.WRESTLING -> it in listOf(Archetype.DAGESTANI_WRESTLER, Archetype.ALL_ROUNDER, Archetype.COUNTER_STRIKER)
+            Discipline.WRESTLING, Discipline.SUMO -> it in listOf(Archetype.DAGESTANI_WRESTLER, Archetype.ALL_ROUNDER, Archetype.COUNTER_STRIKER)
+            Discipline.COMBAT_SAMBO -> it in listOf(Archetype.DAGESTANI_WRESTLER, Archetype.LEG_LOCK_SPECIALIST, Archetype.ALL_ROUNDER)
             Discipline.MMA -> true
         }
     }.random(rng)

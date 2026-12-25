@@ -30,6 +30,7 @@ data class PressOption(
     val moraleDelta: Int,
     val hypeDelta: Int,
     val sentimentDelta: Int,
+    val commissionDelta: Int = 0,
     val rivalryHeatDelta: Int = 0,
     val outcomeSummary: String
 )
@@ -43,7 +44,8 @@ data class PressQuestion(
     val questionText: String,
     val relatedFighterId: String? = null,
     val options: List<PressOption>,
-    val answeredOptionId: String? = null
+    val answeredOptionId: String? = null,
+    val disciplineTag: String = "ALL"
 )
 
 data class PressConferenceSession(
@@ -56,5 +58,6 @@ data class PressConferenceSession(
     val totalHypeDelta: Int = 0,
     val totalSentimentDelta: Int = 0,
     val totalMoraleDelta: Int = 0,
+    val totalCommissionDelta: Int = 0,
     val lastOutcomeNote: String = ""
 )

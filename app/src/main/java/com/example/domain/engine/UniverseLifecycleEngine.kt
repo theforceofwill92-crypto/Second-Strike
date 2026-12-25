@@ -102,9 +102,9 @@ object UniverseLifecycleEngine {
                         .coerceIn(1, 3)
 
                     fun techGain(bias: Int): Int = (baseGain + bias + rng.nextInt(0, 2)).coerceIn(1, 3)
-                    val strBias = if (f.disciplineEnum in listOf(Discipline.BOXING, Discipline.KICKBOXING)) 0 else -1
-                    val grpBias = if (f.disciplineEnum == Discipline.GRAPPLING) 0 else -1
-                    val wreBias = if (f.disciplineEnum == Discipline.WRESTLING) 0 else -1
+                    val strBias = if (f.disciplineEnum in listOf(Discipline.BOXING, Discipline.KICKBOXING, Discipline.BARE_KNUCKLE)) 0 else -1
+                    val grpBias = if (f.disciplineEnum in listOf(Discipline.GRAPPLING, Discipline.COMBAT_SAMBO)) 0 else -1
+                    val wreBias = if (f.disciplineEnum in listOf(Discipline.WRESTLING, Discipline.SUMO, Discipline.COMBAT_SAMBO)) 0 else -1
 
                     val cap = ceil.coerceAtLeast(curOvr + 2).coerceAtMost(98)
                     val newAttr = attr.copy(

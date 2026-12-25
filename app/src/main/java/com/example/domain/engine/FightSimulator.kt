@@ -32,8 +32,12 @@ object FightSimulator {
         rng: Random
     ): SimulatedBout {
         val discipline = bout.disciplineEnum
-        if (discipline == Discipline.WRESTLING) {
-            return WrestlingBoutSimulator.simulate(bout, red, blue, rng)
+        when (discipline) {
+            Discipline.WRESTLING -> return WrestlingBoutSimulator.simulate(bout, red, blue, rng)
+            Discipline.BARE_KNUCKLE -> return NewDisciplinesBoutSimulators.simulateBareKnuckle(bout, red, blue, commission, rng)
+            Discipline.SUMO -> return NewDisciplinesBoutSimulators.simulateSumo(bout, red, blue, rng)
+            Discipline.COMBAT_SAMBO -> return NewDisciplinesBoutSimulators.simulateCombatSambo(bout, red, blue, commission, rng)
+            Discipline.MMA, Discipline.BOXING, Discipline.KICKBOXING, Discipline.GRAPPLING -> Unit
         }
         val totalRounds = bout.rounds.coerceAtLeast(1)
         val refFactor = when (commission.refStrictness) {
@@ -196,7 +200,7 @@ object FightSimulator {
                     lines += CommentaryLine(r, "6:45", "Points exchange: ${red.name} ($redPts pts) vs ${blue.name} ($bluePts pts) — no strikes allowed.", "GRAPPLE", redPts >= bluePts)
                     lines += CommentaryLine(r, "3:12", "${if (redCtrl >= blueCtrl) red.name else blue.name} threatens back-mount control (${max(redCtrl, blueCtrl)}s).", "SUB", redCtrl >= blueCtrl)
                 }
-                Discipline.WRESTLING -> Unit
+                Discipline.WRESTLING, Discipline.BARE_KNUCKLE, Discipline.SUMO, Discipline.COMBAT_SAMBO -> Unit
             }
 
             // Update fighter Health & Stamina vitals dynamically
@@ -291,7 +295,7 @@ object FightSimulator {
                             }
                         }
                     }
-                    Discipline.WRESTLING -> Unit
+                    Discipline.WRESTLING, Discipline.BARE_KNUCKLE, Discipline.SUMO, Discipline.COMBAT_SAMBO -> Unit
                 }
             }
 

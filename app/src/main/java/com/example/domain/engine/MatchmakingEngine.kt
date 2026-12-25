@@ -52,7 +52,8 @@ internal object MatchmakingEngine {
         blueFighterId: String,
         isTitleFight: Boolean,
         slot: BoutSlot,
-        boutDiscipline: Discipline? = null
+        boutDiscipline: Discipline? = null,
+        teammateResolution: TeammateBookingResolution = TeammateBookingResolution.NONE
     ): Pair<GameState, String> {
         val event = state.events.firstOrNull { it.id == eventId && !it.completed }
             ?: return state to "Event not found or completed."
@@ -61,6 +62,19 @@ internal object MatchmakingEngine {
         val blue = state.roster.firstOrNull { it.id == blueFighterId } ?: return state to "Blue corner fighter missing."
         if (!red.isAvailableToFight) return state to "${red.name} is locked from matchmaking (${red.statusNote.ifBlank { "Suspended/Injured" }})."
         if (!blue.isAvailableToFight) return state to "${blue.name} is locked from matchmaking (${blue.statusNote.ifBlank { "Suspended/Injured" }})."
+
+        var workingState = state
+        var teammateNote = ""
+        if (GymPoliticsEngine.areTeammates(workingState, redFighterId, blueFighterId)) {
+            if (teammateResolution == TeammateBookingResolution.NONE) {
+                return workingState to "TEAMMATE REFUSAL: ${red.name} & ${blue.name} train at ${red.gymAffiliation}. Pay Split Bonus (+50%) or trigger Betrayal."
+            }
+            val (postGym, msg) = GymPoliticsEngine.applyTeammateBookingResolution(workingState, redFighterId, blueFighterId, teammateResolution)
+            if (postGym === workingState) return workingState to msg
+            workingState = postGym
+            teammateNote = " • $msg"
+        }
+
         val disc = if (event.isMixedRules && boutDiscipline != null) boutDiscipline else event.disciplineEnum
         val effectiveTitle = isTitleFight
         val rounds = when {
@@ -80,21 +94,22 @@ internal object MatchmakingEngine {
             slot = slot.name,
             isTitleFight = effectiveTitle,
             rounds = rounds,
-            roundMinutes = mins
+            roundMinutes = mins,
+            gender = red.gender
         )
         val chem = EventProjectionEngine.calculateBoutChemistry(
-            red, blue, state.divisions.firstOrNull { it.id == red.divisionId }, state.media.rivalries, newBout.id, effectiveTitle
+            red, blue, workingState.divisions.firstOrNull { it.id == red.divisionId }, workingState.media.rivalries, newBout.id, effectiveTitle
         )
-        val updatedEvents = state.events.map { ev ->
+        val updatedEvents = workingState.events.map { ev ->
             if (ev.id == eventId) {
                 val withBout = ev.copy(bouts = ev.bouts + newBout)
-                val projected = EventProjectionEngine.projectEvent(state, withBout)
+                val projected = EventProjectionEngine.projectEvent(workingState, withBout)
                 withBout.copy(hype = projected.projectedHype)
             } else ev
         }
-        return state.copy(events = updatedEvents, savedAtMillis = System.currentTimeMillis()) to
+        return workingState.copy(events = updatedEvents, savedAtMillis = System.currentTimeMillis()) to
             "Booked ${red.name} vs. ${blue.name} (${slot.label})" +
-            if (chem.isRivalry) " • RIVALRY HEAT ${chem.rivalryHeat}!" else " • ${chem.matchupLabel}"
+            (if (chem.isRivalry) " • RIVALRY HEAT ${chem.rivalryHeat}!" else " • ${chem.matchupLabel}") + teammateNote
     }
 
     fun moveBoutSlot(state: GameState, eventId: String, boutId: String, newSlot: BoutSlot): Pair<GameState, String> {

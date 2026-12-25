@@ -35,7 +35,10 @@ fun TournamentHubScreen(
     state: GameState,
     onCreateTournament: (String, TournamentFormat, Discipline, String, String, Long) -> Unit,
     onSimulateMatchup: (String, String) -> Unit,
-    onSimulateRound: (String) -> Unit
+    onSimulateRound: (String) -> Unit,
+    onSimulateBashoDay: (String) -> Unit = {},
+    onSimulateRemainingBasho: (String) -> Unit = {},
+    onGenerateSumoBasho: () -> Unit = {}
 ) {
     var selectedTourneyId by remember(state.tournaments) {
         mutableStateOf(state.tournaments.firstOrNull()?.id)
@@ -59,7 +62,7 @@ fun TournamentHubScreen(
                     Column(modifier = Modifier.weight(1f)) {
                         Text("GRAND PRIX & WORLD CUP", style = MaterialTheme.typography.headlineSmall, color = Slate50)
                         Text(
-                            "4-Fighter One-Night, 8-Fighter Grand Prix & 16-Fighter World Cups across all 5 disciplines",
+                            "4-Fighter One-Night, 8-Fighter Grand Prix, 16-Fighter World Cups & 15-Day Sumo Basho across 8 disciplines",
                             style = MaterialTheme.typography.labelSmall,
                             color = Slate400
                         )
@@ -70,18 +73,29 @@ fun TournamentHubScreen(
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     KpiTile("Active", state.tournaments.count { !it.completed }.toString(), Emerald400, modifier = Modifier.weight(1f))
                     KpiTile("Crowned", state.tournaments.count { it.completed }.toString(), Amber400, modifier = Modifier.weight(1f))
-                    KpiTile("Disciplines", "5", Sky400, modifier = Modifier.weight(0.8f))
+                    KpiTile("Disciplines", "8", Sky400, modifier = Modifier.weight(0.8f))
                 }
                 Spacer(Modifier.height(10.dp))
-                Button(
-                    onClick = { showCreateSheet = true },
-                    colors = ButtonDefaults.buttonColors(containerColor = Amber500, contentColor = Slate950),
-                    shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier.fillMaxWidth().height(48.dp).testTag("create_tournament_button")
-                ) {
-                    Icon(Icons.Filled.EmojiEvents, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text("CREATE TOURNAMENT BRACKET", fontWeight = FontWeight.Bold)
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(
+                        onClick = { showCreateSheet = true },
+                        colors = ButtonDefaults.buttonColors(containerColor = Amber500, contentColor = Slate950),
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.weight(1.1f).height(48.dp).testTag("create_tournament_button")
+                    ) {
+                        Icon(Icons.Filled.EmojiEvents, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("CREATE BRACKET", fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                    }
+                    OutlinedButton(
+                        onClick = onGenerateSumoBasho,
+                        border = BorderStroke(1.dp, Cyan400),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = Cyan400),
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.weight(1f).height(48.dp).testTag("generate_sumo_basho_button")
+                    ) {
+                        Text("15-DAY BASHO", fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                    }
                 }
             }
         }
@@ -154,6 +168,38 @@ fun TournamentHubScreen(
                                 }
                             }
                         }
+                    } else if (activeTourney.isBasho) {
+                        Spacer(Modifier.height(10.dp))
+                        val isPlayoff = activeTourney.bashoPlayoffActive
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(
+                                onClick = { onSimulateBashoDay(activeTourney.id) },
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = if (isPlayoff) Rose500 else Cyan400,
+                                    contentColor = if (isPlayoff) Slate50 else Slate950
+                                ),
+                                shape = RoundedCornerShape(10.dp),
+                                modifier = Modifier.weight(1.1f).height(48.dp).testTag("sim_basho_day_button")
+                            ) {
+                                Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(4.dp))
+                                Text(
+                                    if (isPlayoff) "RUN KETTEI-SEN" else "SIM DAY ${activeTourney.bashoDay + 1}",
+                                    fontWeight = FontWeight.Bold, fontSize = 11.sp
+                                )
+                            }
+                            OutlinedButton(
+                                onClick = { onSimulateRemainingBasho(activeTourney.id) },
+                                border = BorderStroke(1.dp, Amber400),
+                                colors = ButtonDefaults.outlinedButtonColors(contentColor = Amber400),
+                                shape = RoundedCornerShape(10.dp),
+                                modifier = Modifier.weight(1f).height(48.dp).testTag("sim_basho_remaining_button")
+                            ) {
+                                Icon(Icons.Filled.FastForward, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(4.dp))
+                                Text("SIM REMAINING", fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                            }
+                        }
                     } else {
                         val readyCount = activeTourney.matchups.count { it.roundIndex == activeTourney.currentRoundIndex && it.isReady }
                         if (readyCount > 0) {
@@ -173,44 +219,50 @@ fun TournamentHubScreen(
                 }
             }
 
-            // Interactive Horizontal Visual Bracket
-            item {
-                val roundsGrouped = activeTourney.matchups.groupBy { it.roundIndex }.toSortedMap()
-                Row(
-                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.Top
-                ) {
-                    roundsGrouped.forEach { (_, roundMatchups) ->
-                        val label = roundMatchups.firstOrNull()?.roundLabel ?: "RD"
-                        Column(
-                            modifier = Modifier.width(230.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Surface(
-                                shape = RoundedCornerShape(8.dp),
-                                color = if (label == "FINAL") Amber950 else Slate850,
-                                border = BorderStroke(1.dp, if (label == "FINAL") Amber400 else Slate700),
-                                modifier = Modifier.fillMaxWidth()
+            if (activeTourney.isBasho) {
+                item {
+                    BashoScheduleCard(tournament = activeTourney)
+                }
+            } else {
+                // Interactive Horizontal Visual Bracket
+                item {
+                    val roundsGrouped = activeTourney.matchups.groupBy { it.roundIndex }.toSortedMap()
+                    Row(
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.Top
+                    ) {
+                        roundsGrouped.forEach { (_, roundMatchups) ->
+                            val label = roundMatchups.firstOrNull()?.roundLabel ?: "RD"
+                            Column(
+                                modifier = Modifier.width(230.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
-                                Text(
-                                    text = when (label) {
-                                        "R16" -> "ROUND OF 16"
-                                        "QF" -> "QUARTERFINALS"
-                                        "SF" -> "SEMIFINALS"
-                                        else -> "CHAMPIONSHIP FINAL"
-                                    },
-                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                    color = if (label == "FINAL") Amber400 else Slate200,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                                )
-                            }
-                            roundMatchups.sortedBy { it.slotIndex }.forEach { m ->
-                                BracketMatchupCard(
-                                    matchup = m,
-                                    tournament = activeTourney,
-                                    onSimulate = { onSimulateMatchup(activeTourney.id, m.id) }
-                                )
+                                Surface(
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = if (label == "FINAL") Amber950 else Slate850,
+                                    border = BorderStroke(1.dp, if (label == "FINAL") Amber400 else Slate700),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Text(
+                                        text = when (label) {
+                                            "R16" -> "ROUND OF 16"
+                                            "QF" -> "QUARTERFINALS"
+                                            "SF" -> "SEMIFINALS"
+                                            else -> "CHAMPIONSHIP FINAL"
+                                        },
+                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                        color = if (label == "FINAL") Amber400 else Slate200,
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                                    )
+                                }
+                                roundMatchups.sortedBy { it.slotIndex }.forEach { m ->
+                                    BracketMatchupCard(
+                                        matchup = m,
+                                        tournament = activeTourney,
+                                        onSimulate = { onSimulateMatchup(activeTourney.id, m.id) }
+                                    )
+                                }
                             }
                         }
                     }

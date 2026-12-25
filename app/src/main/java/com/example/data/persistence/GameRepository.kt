@@ -62,7 +62,10 @@ class GameRepository(context: Context) {
 
     private fun upgradeState(parsed: GameState): GameState {
         val expanded = ExpandedRoster24.ensureExpandedRoster(parsed)
-        return WrestlingRosterPack.ensureWrestlingRoster(expanded)
+        val wrestled = WrestlingRosterPack.ensureWrestlingRoster(expanded)
+        val newDisc = com.example.domain.data.NewDisciplinesRosterPack.ensureNewDisciplinesRoster(wrestled)
+        val gyms = com.example.domain.engine.GymPoliticsEngine.ensureGymsInitialized(newDisc)
+        return com.example.domain.engine.SumoBanzukeEngine.ensureBanzukeInitialized(gyms)
     }
 
     suspend fun loadOrCreate(): GameState = withContext(Dispatchers.IO) {

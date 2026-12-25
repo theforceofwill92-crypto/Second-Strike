@@ -7,8 +7,8 @@ import kotlin.random.Random
 
 /**
  * Grand Prix & World Cup Single-Elimination Tournament Engine.
- * Supports 4-Fighter One-Night Contender Tourneys, 8-Fighter Grand Prix, and 16-Fighter World Cups
- * across all 5 disciplines, both genders, and all weight classes.
+ * Supports 4-Fighter One-Night Contender Tourneys, 8-Fighter Grand Prix, 16-Fighter World Cups,
+ * and 15-Day Grand Sumo Basho leagues across all 8 disciplines, both genders, and all weight classes.
  * Automatically seeds winners forward and carries over cumulative fatigue/damage in One-Night brackets.
  */
 object TournamentEngine {
@@ -91,9 +91,17 @@ object TournamentEngine {
 
         // Seed opening bracket: #1 vs #N, #2 vs #N-1 etc.
         val seeded = pool.sortedByDescending { it.overall }
-        val roundCount = when (size) { 4 -> 2; 8 -> 3; else -> 4 }
         val tourneyId = DynastyEngine.uid("gp")
         val cleanName = name.ifBlank { "${discipline.shortCode} ${wcLabel} ${format.shortLabel}" }
+
+        if (format == TournamentFormat.SUMO_BASHO_15) {
+            return SumoBashoEngine.createBasho(
+                state, tourneyId, cleanName, gender, targetDiv.id, format, prizePool,
+                seeded, invitedFighters, invitedContracts, missingCount
+            )
+        }
+
+        val roundCount = when (size) { 4 -> 2; 8 -> 3; else -> 4 }
         val matchups = mutableListOf<TournamentMatchup>()
 
         val openingCount = size / 2
@@ -319,6 +327,9 @@ object TournamentEngine {
         }
         return cur to "${ready.size} bouts simulated! $lastMsg"
     }
+
+    fun simulateBashoDay(state: GameState, tournamentId: String, seed: Long = System.currentTimeMillis()): Pair<GameState, String> =
+        SumoBashoEngine.simulateBashoDay(state, tournamentId, seed)
 
     private fun prizePoolLabel(t: Tournament) = t.prizePool
 

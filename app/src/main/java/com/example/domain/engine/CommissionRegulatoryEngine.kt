@@ -93,6 +93,11 @@ object CommissionRegulatoryEngine {
         val strikesAbsorbed = sim.rounds.sumOf { if (isRedCorner) it.blueSigStrikes else it.redSigStrikes }
         val cutSeverity = if (isRedCorner) sim.cutSeverityRed else sim.cutSeverityBlue
 
+        if (sim.bout.disciplineEnum == Discipline.BARE_KNUCKLE) {
+            val (handDays, handNote) = NewDisciplinesBoutSimulators.checkBrokenHandSuspension(sim, isRedCorner, rng)
+            if (handDays > 0 && isWin) return handDays to handNote
+        }
+
         return when {
             !isWin && sim.method == FinishMethod.KO -> {
                 val days = rng.nextInt(90, 181).coerceIn(30, 180)
@@ -110,9 +115,12 @@ object CommissionRegulatoryEngine {
                 val days = (45 + (45 - remainingHp).coerceAtLeast(0) + kdsAbsorbed * 15 + rng.nextInt(0, 25)).coerceIn(30, 180)
                 days to "Heavy war damage hold ($days days • HP $remainingHp%)"
             }
-            sim.bout.disciplineEnum !in setOf(Discipline.GRAPPLING, Discipline.WRESTLING) && (strikesAbsorbed >= 55 || remainingHp <= 62 || kdsAbsorbed >= 1) -> {
+            sim.bout.disciplineEnum !in setOf(Discipline.GRAPPLING, Discipline.WRESTLING, Discipline.SUMO) && (strikesAbsorbed >= 55 || remainingHp <= 62 || kdsAbsorbed >= 1) -> {
                 val days = rng.nextInt(30, 61)
                 days to "Post-fight precautionary suspension ($days days)"
+            }
+            sim.bout.disciplineEnum == Discipline.BARE_KNUCKLE -> {
+                NewDisciplinesBoutSimulators.checkBrokenHandSuspension(sim, isRedCorner, rng)
             }
             else -> 0 to ""
         }

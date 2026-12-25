@@ -242,13 +242,26 @@ fun CombatDynastyApp(viewModel: CombatViewModel) {
                 )
                 DynastyTab.TOURNAMENTS -> TournamentHubScreen(
                     state = state, onCreateTournament = viewModel::createTournament,
-                    onSimulateMatchup = viewModel::simulateTournamentMatchup, onSimulateRound = viewModel::simulateTournamentRound
+                    onSimulateMatchup = viewModel::simulateTournamentMatchup, onSimulateRound = viewModel::simulateTournamentRound,
+                    onSimulateBashoDay = viewModel::simulateBashoDay,
+                    onSimulateRemainingBasho = viewModel::simulateRemainingBasho,
+                    onGenerateSumoBasho = viewModel::generateSumoBasho
                 )
                 DynastyTab.SANDLOT -> ExhibitionSandlotScreen(
                     state = state,
                     onLaunchLiveBout = viewModel::launchExhibitionBout
                 )
                 DynastyTab.INSTITUTE -> PerformanceInstituteScreen(state = state, onUpgradeDepartment = viewModel::upgradeInstituteDepartment)
+                DynastyTab.GYMS -> GymPoliticsScreen(
+                    state = state,
+                    onInvestGoodwill = viewModel::investGymGoodwill,
+                    onScoutProspect = viewModel::scoutGymProspect,
+                    onSwitchFighterGym = viewModel::switchFighterGym,
+                    onInspectFighter = { id ->
+                        viewModel.inspectFighter(id)
+                        viewModel.selectTab(DynastyTab.ROSTER)
+                    }
+                )
                 DynastyTab.MEDIA -> MediaHubScreen(
                     state = state,
                     onLikePost = viewModel::toggleLikePost,
@@ -283,7 +296,12 @@ fun CombatDynastyApp(viewModel: CombatViewModel) {
                 DynastyTab.FINANCE -> FinanceBroadcastScreen(
                     state = state,
                     onSignMediaDeal = viewModel::signMediaDeal,
-                    onCounterRivalBid = viewModel::counterRivalBid
+                    onCounterRivalBid = viewModel::counterRivalBid,
+                    onSignSponsor = viewModel::signSponsorDeal,
+                    onTerminateSponsor = viewModel::terminateSponsorDeal,
+                    onRunMonthlySettlement = viewModel::runMonthlyRecurringSettlement,
+                    onSignTvOffer = viewModel::signTvOffer,
+                    onTerminateTv = viewModel::terminateTvOffer
                 )
                 DynastyTab.LEGACY -> LegacyArchiveScreen(
                     state = state,

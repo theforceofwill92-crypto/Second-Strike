@@ -32,7 +32,7 @@ fun EventsScreen(
     state: GameState,
     selectedEventId: String?,
     onSelectEvent: (String) -> Unit,
-    onBookBout: (eventId: String, redId: String, blueId: String, isTitle: Boolean, slot: BoutSlot, boutDisc: Discipline?) -> Unit,
+    onBookBout: (eventId: String, redId: String, blueId: String, isTitle: Boolean, slot: BoutSlot, boutDisc: Discipline?, resolution: TeammateBookingResolution) -> Unit,
     onMoveBoutSlot: (eventId: String, boutId: String, newSlot: BoutSlot) -> Unit,
     onReorderBoutStep: (eventId: String, boutId: String, moveUp: Boolean) -> Unit,
     onToggleBoutTitle: (eventId: String, boutId: String) -> Unit,
@@ -324,8 +324,8 @@ fun EventsScreen(
             prefillRedId = activePrefillPair?.first,
             prefillBlueId = activePrefillPair?.second,
             onDismiss = { bookSlotTarget = null; activePrefillPair = null },
-            onConfirm = { redId, blueId, isTitle, slot, boutDisc ->
-                onBookBout(activeEvent.id, redId, blueId, isTitle, slot, boutDisc)
+            onConfirm = { redId, blueId, isTitle, slot, boutDisc, resolution ->
+                onBookBout(activeEvent.id, redId, blueId, isTitle, slot, boutDisc, resolution)
                 bookSlotTarget = null
                 activePrefillPair = null
             }

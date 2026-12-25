@@ -31,7 +31,7 @@ internal object DynastyEventEngine {
 
         val fotnBout = session.simulatedBouts.maxByOrNull { it.excitementScore }
         val potnBout = session.simulatedBouts
-            .filter { it.method in listOf(FinishMethod.KO, FinishMethod.TKO, FinishMethod.SUBMISSION, FinishMethod.DOCTOR_STOP, FinishMethod.TECH_FALL, FinishMethod.PINFALL) }
+            .filter { it.method in listOf(FinishMethod.KO, FinishMethod.TKO, FinishMethod.SUBMISSION, FinishMethod.DOCTOR_STOP, FinishMethod.TECH_FALL, FinishMethod.PINFALL, FinishMethod.RING_OUT, FinishMethod.TOUCH_DOWN, FinishMethod.TOTAL_VICTORY) }
             .maxByOrNull { it.excitementScore }
         val bonusTotal = (if (fotnBout != null) 100_000L else 0L) + (if (potnBout != null) 50_000L else 0L)
 
@@ -389,6 +389,9 @@ internal object DynastyEventEngine {
                 Discipline.KICKBOXING -> 12_500
                 Discipline.GRAPPLING -> 7_500
                 Discipline.WRESTLING -> 14_000
+                Discipline.BARE_KNUCKLE -> 11_000
+                Discipline.SUMO -> 13_000
+                Discipline.COMBAT_SAMBO -> 12_000
             },
             broadcastTier = state.promotion.broadcastTier,
             hype = 55,
@@ -404,8 +407,8 @@ internal object DynastyEventEngine {
         draw -> rec.copy(draws = rec.draws + 1)
         win -> rec.copy(
             wins = rec.wins + 1,
-            koWins = rec.koWins + if (method in listOf(FinishMethod.KO, FinishMethod.TKO)) 1 else 0,
-            subWins = rec.subWins + if (method in listOf(FinishMethod.SUBMISSION, FinishMethod.TECH_FALL, FinishMethod.PINFALL)) 1 else 0,
+            koWins = rec.koWins + if (method in listOf(FinishMethod.KO, FinishMethod.TKO, FinishMethod.DOCTOR_STOP)) 1 else 0,
+            subWins = rec.subWins + if (method in listOf(FinishMethod.SUBMISSION, FinishMethod.TECH_FALL, FinishMethod.PINFALL, FinishMethod.RING_OUT, FinishMethod.TOUCH_DOWN, FinishMethod.TOTAL_VICTORY)) 1 else 0,
             decWins = rec.decWins + if (method in listOf(FinishMethod.UNANIMOUS_DEC, FinishMethod.SPLIT_DEC, FinishMethod.MAJORITY_DEC, FinishMethod.OVERTIME_WIN)) 1 else 0
         )
         else -> rec.copy(losses = rec.losses + 1)
@@ -420,6 +423,9 @@ internal object DynastyEventEngine {
                 Discipline.KICKBOXING -> "Eight Limbs $number"
                 Discipline.GRAPPLING -> "Sub Dynasty $number"
                 Discipline.WRESTLING -> "Mat Dynasty $number"
+                Discipline.BARE_KNUCKLE -> "Knuckle Dynasty $number"
+                Discipline.SUMO -> "Grand Basho $number"
+                Discipline.COMBAT_SAMBO -> "Sambo Dynasty $number"
             },
             subtitle = "${discipline.arenaType} • ${discipline.gloveSpec}",
             discipline = discipline.name,
@@ -430,6 +436,9 @@ internal object DynastyEventEngine {
                 Discipline.KICKBOXING -> "Bangkok Stadium"
                 Discipline.GRAPPLING -> "Miami Fight Lab"
                 Discipline.WRESTLING -> "Carver Arena"
+                Discipline.BARE_KNUCKLE -> "Ice Arena"
+                Discipline.SUMO -> "Ryogoku Kokugikan"
+                Discipline.COMBAT_SAMBO -> "Kaspiysk Arena"
             },
             city = when (discipline) {
                 Discipline.MMA -> "Las Vegas, NV"
@@ -437,6 +446,9 @@ internal object DynastyEventEngine {
                 Discipline.KICKBOXING -> "Bangkok, TH"
                 Discipline.GRAPPLING -> "Miami, FL"
                 Discipline.WRESTLING -> "Iowa City, IA"
+                Discipline.BARE_KNUCKLE -> "Miami, FL"
+                Discipline.SUMO -> "Tokyo, JP"
+                Discipline.COMBAT_SAMBO -> "Makhachkala, RU"
             },
             arenaCapacity = if (discipline == Discipline.GRAPPLING) 8_000 else 16_500,
             broadcastTier = broadcastTier,

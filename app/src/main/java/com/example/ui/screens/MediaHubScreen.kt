@@ -69,6 +69,7 @@ fun MediaHubScreen(
                 item { BroadcastFilterChip("SOCIAL FEED (${state.media.socialFeed.size})", section == 0, Sky400) { section = 0 } }
                 item { BroadcastFilterChip("RIVALRIES (${topRivalries.size})", section == 1, Rose400) { section = 1 } }
                 item { BroadcastFilterChip("WIRE (${state.media.headlines.size})", section == 2, Amber400) { section = 2 } }
+                item { BroadcastFilterChip("Q&A BANK (${com.example.domain.engine.PressQuestionBank.questionBankCount()})", section == 3, Emerald400) { section = 3 } }
             }
         }
 
@@ -158,6 +159,29 @@ fun MediaHubScreen(
                         Spacer(Modifier.height(4.dp))
                         Text(hd.title, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold), color = Slate50)
                         Text(hd.body, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp), color = Slate400)
+                    }
+                }
+            }
+            3 -> {
+                item {
+                    SectionHeader(
+                        title = "Post-Fight Press Q&A Bank (${com.example.domain.engine.PressQuestionBank.questionBankCount()} Context Prompts)",
+                        subtitle = "Triggered dynamically by card finishes, injuries, kadoban, kettei-sen & teammate bonuses"
+                    )
+                }
+                items(com.example.domain.engine.PressQuestionBank.all18Templates, key = { it.key }) { tpl ->
+                    BroadcastCard(borderColor = Slate800, containerColor = Slate900) {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                StatusBadge(tpl.disciplineTag, Emerald400, Emerald950)
+                                StatusBadge(tpl.topicTag, Amber400, Amber950)
+                            }
+                            Text(tpl.outlet, fontSize = 10.sp, color = Slate500)
+                        }
+                        Spacer(Modifier.height(4.dp))
+                        Text(tpl.promptBuilder("[Winner]", "[Opponent]", "Fight Night"), style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp), color = Slate50)
+                        Spacer(Modifier.height(4.dp))
+                        Text("3 tones: Promoter Hype • Diplomatic / Safe • Brutal Honesty", fontSize = 10.sp, color = Sky400)
                     }
                 }
             }

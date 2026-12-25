@@ -112,8 +112,15 @@ class CombatViewModel(application: Application) : AndroidViewModel(application) 
         commit(updated, msg)
     }
 
-    fun bookBout(eventId: String, redFighterId: String, blueFighterId: String, isTitleFight: Boolean, slot: BoutSlot, boutDiscipline: Discipline? = null) =
-        applyPair { DynastyEngine.bookBout(it, eventId, redFighterId, blueFighterId, isTitleFight, slot, boutDiscipline) }
+    fun bookBout(
+        eventId: String,
+        redFighterId: String,
+        blueFighterId: String,
+        isTitleFight: Boolean,
+        slot: BoutSlot,
+        boutDiscipline: Discipline? = null,
+        teammateResolution: TeammateBookingResolution = TeammateBookingResolution.NONE
+    ) = applyPair { DynastyEngine.bookBout(it, eventId, redFighterId, blueFighterId, isTitleFight, slot, boutDiscipline, teammateResolution) }
     fun moveBoutSlot(eventId: String, boutId: String, newSlot: BoutSlot) = applyPair { DynastyEngine.moveBoutSlot(it, eventId, boutId, newSlot) }
     fun reorderBoutSlotStep(eventId: String, boutId: String, moveUp: Boolean) = applyPair { DynastyEngine.reorderBoutSlotStep(it, eventId, boutId, moveUp) }
     fun toggleBoutTitleFight(eventId: String, boutId: String) = applyPair { DynastyEngine.toggleBoutTitleFight(it, eventId, boutId) }
@@ -371,8 +378,11 @@ class CombatViewModel(application: Application) : AndroidViewModel(application) 
         val state = _uiState.value.gameState ?: return
         val (baseUpdated, summary) = DynastyEngine.applyFightNightResults(state, session)
         val eventPosts = MediaHubEngine.generatePostsForEvent(baseUpdated, session)
-        var updatedState = baseUpdated.copy(
-            media = baseUpdated.media.copy(socialFeed = (eventPosts + baseUpdated.media.socialFeed).take(40))
+        var updatedState = SponsorshipAndBroadcastEngine.recordCompletedEvent(
+            baseUpdated.copy(
+                media = baseUpdated.media.copy(socialFeed = (eventPosts + baseUpdated.media.socialFeed).take(40))
+            ),
+            session
         )
         val postHearing = if (_uiState.value.pendingHearing == null) {
             CommissionRegulatoryEngine.rollPostFightDrugTest(updatedState, session.simulatedBouts)
